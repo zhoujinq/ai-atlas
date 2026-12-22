@@ -1,0 +1,25 @@
+{
+  "name": "ai-atlas",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "《AI 图鉴》——面向 2026 的 AI 工具场景决策与硬核避坑矩阵（零外部依赖单页工作台）",
+  "scripts": {
+    "test": "node tests/unit.test.mjs",
+    "test:e2e": "node tests/headless-e2e.mjs",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "keywords": [
+    "ai-tools",
+    "decision-matrix",
+    "ai-atlas",
+    "anti-patterns",
+    "offline-first"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhoujinq/ai-atlas.git"
+  },
+  "homepage": "https://zhoujinq.github.io/ai-atlas/"
+}

@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《AI 图鉴》v1.0.0 — AI 工具场景决策与硬核避坑矩阵</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5d45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' font-weight='700' fill='%23f5f3ef'%3EAI%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f5f3ef;
+      --surface: #fbfaf7;
+      --surface-strong: #ffffff;
+      --border: #e2dcd2;
+      --border-strong: #cdc4b6;
+      --text: #1f2421;
+      --text-muted: #5b635e;
+      --accent: #2f5d45;
+      --accent-hover: #244a36;
+      --accent-soft: #e8f0eb;
+      --danger: #9f2d2d;
+      --danger-soft: #faeded;
+      --danger-border: #e8c3c3;
+      --warn-soft: #f7f1e3;
+      --warn-text: #7a5718;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 10px rgba(31, 36, 33, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Cross-link banner */
+    .crosslink-bar {
+      background: var(--accent-soft);
+      border-bottom: 1px solid #d1dfd6;
+      font-size: 13px;
+      color: var(--text);
+      padding: 9px 0;
+    }
+    .crosslink-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .crosslink-tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-right: 6px;
+      letter-spacing: 0.02em;
+    }
+    .crosslink-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .crosslink-links a {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Header */
+    header.hero {
+      padding: 36px 0 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 36px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .version-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .hero-sub {
+      margin: 10px 0 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 780px;
+    }
+    .hero-meta {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .hero-meta span {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Section */
+    main {
+      padding: 28px 0 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+    .section-desc {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Module A: Decision Engine */
+    .decision-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .control-group {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+    .control-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .decision-results {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.15fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .decision-results {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-col-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-col-title.ok { color: var(--accent); }
+    .result-col-title.danger { color: var(--danger); }
+
+    .top-list, .avoid-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rec-card {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .rec-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rec-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .rec-name {
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+    }
+    .rec-score {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .rec-reason {
+      margin: 6px 0 8px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .rec-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .avoid-card {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-left: 4px solid var(--danger);
+      border-radius: var(--radius-sm);
+      padding: 14px 15px;
+    }
+    .avoid-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .avoid-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--danger);
+    }
+    .avoid-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--danger);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .avoid-reason {
+      margin: 4px 0 6px;
+      font-size: 13px;
+      color: #4a1818;
+    }
+    .avoid-boundary {
+      margin: 0;
+      font-size: 12px;
+      color: #6d2a2a;
+      border-top: 1px dashed var(--danger-border);
+      padding-top: 6px;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-strong);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #fff;
+    }
+    .btn-sm {
+      font-size: 12px;
+      padding: 4px 9px;
+    }
+    .btn-compare.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Export bar & preview */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .status-toast {
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+      min-height: 18px;
+    }
+    .md-preview-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .md-preview-wrap.open {
+      display: block;
+    }
+    .md-preview {
+      width: 100%;
+      min-height: 220px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-strong);
+      color: var(--text);
+      resize: vertical;
+    }
+
+    /* Comparison Panel */
+    .compare-panel {
+      background: var(--surface-strong);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .compare-panel.empty {
+      border-color: var(--border);
+      background: #f8f6f2;
+    }
+    .compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .compare-title {
+      margin: 0;
+      font-size: 16px;
+      color: var(--accent);
+    }
+    .compare-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 560px;
+    }
+    table.compare-table th,
+    table.compare-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.compare-table thead th {
+      background: var(--accent-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+    table.compare-table tbody th {
+      background: var(--surface);
+      width: 130px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    table.compare-table tr.row-avoid td {
+      background: var(--danger-soft);
+      color: #4a1818;
+    }
+    table.compare-table tr.row-avoid th {
+      background: #f4dcdc;
+      color: var(--danger);
+    }
+
+    /* Module B: Filters & Atlas Grid */
+    .filter-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      min-width: 0;
+      padding: 9px 13px;
+      font-size: 14px;
+      font-family: var(--font-sans);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-strong);
+      color: var(--text);
+    }
+    .search-input:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .count-badge {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .atlas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .atlas-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .product-card {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .product-card.is-compared {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .product-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .product-title-wrap {
+      min-width: 0;
+    }
+    .product-name {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .product-vendor {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .cat-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+
+    .dim-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .dim-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+    }
+    .dim-key {
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .dim-val {
+      color: var(--text);
+      word-break: break-word;
+    }
+    .avoid-box {
+      margin-top: auto;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 12.5px;
+      color: #4a1818;
+    }
+    .avoid-box strong {
+      color: var(--danger);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      background: var(--surface-strong);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    /* Footer */
+    footer.site-footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 36px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    @media (max-width: 520px) {
+      .container { padding: 0 14px; }
+      .section-card { padding: 16px; }
+      .dim-row { grid-template-columns: 82px minmax(0, 1fr); gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="crosslink-bar">
+    <div class="container crosslink-inner">
+      <div>
+        <span class="crosslink-tag">双向轻互链</span>
+        看底层模型能力与价格性价比 → <a href="https://github.com/zhoujinq/model-cutline" target="_blank" rel="noopener noreferrer">大模型斩杀线（GitHub）</a> / <a href="https://zhoujinq.github.io/model-cutline/" target="_blank" rel="noopener noreferrer">在线榜单</a>；看具体 AI 工具怎么选、何时别用 → 本页《AI 图鉴》
+      </div>
+      <div class="crosslink-links">
+        <a href="https://github.com/zhoujinq/ai-atlas" target="_blank" rel="noopener noreferrer">ai-atlas 仓库</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <h1>《AI 图鉴》</h1>
+        <span class="version-pill">v1.0.0 · 2026-12 格局</span>
+      </div>
+      <p class="hero-sub">
+        20 个主流公开 AI 产品 × 6 维场景决策与硬核避坑矩阵。不吹参数、不贩卖焦虑，重点回答两件事：<strong>具体干这件事该选谁</strong>，以及<strong>什么时候千万别用它</strong>。
+      </p>
+      <div class="hero-meta">
+        <span>零外部 CDN · 纯离线单页</span>
+        <span>20 个真实产品 · 6 大场景</span>
+        <span>每条自带硬核避坑判据</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Module A -->
+    <section class="section-card" id="module-decision" aria-labelledby="decision-heading">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Module A · 10-Second Decision</div>
+          <h2 class="section-title" id="decision-heading">10 秒场景决策器</h2>
+          <p class="section-desc">勾选任务、预算与数据敏感度，实时给出 Top 3 首选工具与本场景最容易踩坑的 1–2 个避坑项。</p>
+        </div>
+      </div>
+
+      <div class="decision-controls">
+        <div class="control-group">
+          <div class="control-label">1. 要干什么</div>
+          <div class="pill-group" id="ctrl-scenario" role="group" aria-label="选择任务场景"></div>
+        </div>
+        <div class="control-group">
+          <div class="control-label">2. 预算偏好</div>
+          <div class="pill-group" id="ctrl-budget" role="group" aria-label="选择预算偏好"></div>
+        </div>
+        <div class="control-group">
+          <div class="control-label">3. 数据敏感度</div>
+          <div class="pill-group" id="ctrl-privacy" role="group" aria-label="选择数据敏感度"></div>
+        </div>
+      </div>
+
+      <div class="decision-results">
+        <div>
+          <h3 class="result-col-title ok">Top 3 首选推荐</h3>
+          <div class="top-list" id="decision-top-list"></div>
+        </div>
+        <div>
+          <h3 class="result-col-title danger">本场景建议避开（高风险踩坑）</h3>
+          <div class="avoid-list" id="decision-avoid-list"></div>
+        </div>
+      </div>
+
+      <div class="export-bar">
+        <div class="export-actions">
+          <button type="button" class="btn btn-primary" id="btn-copy-md">一键复制 Markdown 选型备忘录</button>
+          <button type="button" class="btn" id="btn-download-md">下载 .md</button>
+          <button type="button" class="btn" id="btn-toggle-md">预览 / 收起 Markdown</button>
+        </div>
+        <div class="status-toast" id="export-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="md-preview-wrap" id="md-preview-wrap">
+        <textarea class="md-preview" id="md-preview" readonly aria-label="Markdown 选型备忘录预览"></textarea>
+      </div>
+    </section>
+
+    <!-- Module B -->
+    <section class="section-card" id="module-atlas" aria-labelledby="atlas-heading">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Module B · 20 Products × 6 Dimensions</div>
+          <h2 class="section-title" id="atlas-heading">全量 20 产品 6 维图鉴与并排对比</h2>
+          <p class="section-desc">支持按分类过滤、按任意关键词（包括避坑词如「本地」「隐私」「幻觉」「前端」）检索，并勾选 2–3 个产品并排对比。</p>
+        </div>
+      </div>
+
+      <!-- Comparison Panel -->
+      <div class="compare-panel empty" id="compare-panel">
+        <div class="compare-head">
+          <h3 class="compare-title" id="compare-title">并排对比槽（已选 0 / 3）</h3>
+          <div class="export-actions">
+            <button type="button" class="btn btn-sm" id="btn-clear-compare" style="display:none;">清空对比</button>
+          </div>
+        </div>
+        <p class="compare-hint" id="compare-hint">在下方任意产品卡片点击「+ 对比」，勾选 2–3 个产品即可在此展开 6 维差异对照表。</p>
+        <div class="table-scroll" id="compare-table-wrap" style="display:none;"></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-toolbar">
+        <div class="pill-group" id="ctrl-category" role="group" aria-label="按分类筛选"></div>
+        <div class="search-row">
+          <input
+            type="search"
+            class="search-input"
+            id="atlas-search"
+            placeholder="搜产品名、厂商、场景或避坑关键词（如：本地、长文、PPT、前端、免费）…"
+            aria-label="检索 AI 工具图鉴"
+          />
+          <span class="count-badge" id="atlas-count">显示 20 / 20 个产品</span>
+          <button type="button" class="btn btn-sm" id="btn-reset-filters">重置筛选</button>
+        </div>
+      </div>
+
+      <div class="atlas-grid" id="atlas-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>《AI 图鉴》v1.0.0</strong> · 独立建仓、零外部依赖。全部收录均为公开产品信息。
+      </div>
+      <div>
+        看底层模型能力/价格榜 → <a href="https://github.com/zhoujinq/model-cutline" target="_blank" rel="noopener noreferrer">大模型斩杀线</a>（<a href="https://zhoujinq.github.io/model-cutline/" target="_blank" rel="noopener noreferrer">在线榜</a>） ·
+        <a href="https://github.com/zhoujinq/ai-atlas" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Pure core logic: strictly decoupled from DOM so Node unit tests can load it directly -->
+  <script id="core-logic">
+    (function (root) {
+      "use strict";
+
+      const CATEGORIES = [
+        { id: "all", label: "全部" },
+        { id: "general", label: "通用对话" },
+        { id: "coding", label: "AI 编程 / IDE" },
+        { id: "cli_agent", label: "CLI / 本地 Agent" },
+        { id: "research", label: "研究与检索" },
+        { id: "multimodal", label: "多模态创作" },
+        { id: "office", label: "办公自动化" }
+      ];
+
+      const SCENARIOS = [
+        { id: "coding", label: "写代码" },
+        { id: "research", label: "深度研究" },
+        { id: "writing", label: "写长文与汇报" },
+        { id: "efficiency", label: "日常效率" },
+        { id: "multimodal", label: "多模态创作" },
+        { id: "local_agent", label: "本地 Agent 编排" }
+      ];
+
+      const BUDGETS = [
+        { id: "free_first", label: "免费优先" },
+        { id: "paid_main", label: "主力付费" },
+        { id: "sota_any", label: "不计成本求 SOTA" }
+      ];
+
+      const PRIVACY_LEVELS = [
+        { id: "public_ok", label: "公开无所谓" },
+        { id: "sensitive_local", label: "偏敏感尽量本地" }
+      ];
+
+      const DIMENSIONS = [
+        { key: "primaryScene", label: "主攻场景" },
+        { key: "learningCurve", label: "上手门槛" },
+        { key: "pricingModel", label: "免费/定价形态" },
+        { key: "workflowIntegration", label: "工作流集成度" },
+        { key: "privacyControl", label: "隐私/数据可控性" },
+        { key: "whenNotToUse", label: "什么时候别用" }
+      ];
+
+      const PRODUCTS = [
+        {
+          id: "claude",
+          name: "Claude",
+          vendor: "Anthropic",
+          category: "general",
+          tags: ["长文", "写作", "代码审阅", "Artifacts", "推理"],
+          primaryScene: "复杂长文写作、架构方案推演、代码审阅与 Artifacts 交互原型。",
+          learningCurve: "低：自然语言直接上手，配合 Projects 和自定义风格效果更稳。",
+          pricingModel: "有限免费版 + Pro/Max 订阅（按周/窗口限额，高强度重度使用需升档）。",
+          workflowIntegration: "中：支持 MCP、Google Drive/GitHub 连接器与桌面端，但非原生代码编辑器。",
+          privacyControl: "中高：付费与 API 默认不用于训练，但仍是云端托管，无本地离线权重。",
+          whenNotToUse: "需要高频联网抓实时热点、免费白嫖大额度、或必须离线本地跑模型时别用它，额度一紧很容易聊到一半断档。",
+          sceneFit: { coding: 8, research: 7, writing: 10, efficiency: 8, multimodal: 4, local_agent: 5 },
+          budgetFit: { free_first: 5, paid_main: 9, sota_any: 10 },
+          privacyFit: { public_ok: 9, sensitive_local: 5 },
+          pitfallScenes: [
+            { scene: "multimodal", reason: "Claude 不生成图像或视频，强行用来做视觉创意交付只能拿到文字脚本。" }
+          ]
+        },
+        {
+          id: "chatgpt",
+          name: "ChatGPT",
+          vendor: "OpenAI",
+          category: "general",
+          tags: ["全能", "语音", "深度研究", "生图", "Canvas"],
+          primaryScene: "全能日常对话、实时语音对练、Deep Research 调研与一站式生图/数据分析。",
+          learningCurve: "极低：大众认知度最高，开箱即用，移动端语音体验成熟。",
+          pricingModel: "可用免费版 + Plus/Pro 分层订阅（重度推理与深度研究有高阶档位）。",
+          workflowIntegration: "中高：内置代码解释器、Canvas、自定义 GPT 与生态插件，适合个人多任务。",
+          privacyControl: "中：可在设置里关闭训练数据共享，但消费版仍是纯云端，企业合规需上 Team/Enterprise。",
+          whenNotToUse: "维护几万行本地多文件代码库时别在网页里来回复制粘贴，缺乏仓库上下文且极易漏改调用方。",
+          sceneFit: { coding: 7, research: 9, writing: 9, efficiency: 9, multimodal: 8, local_agent: 4 },
+          budgetFit: { free_first: 8, paid_main: 9, sota_any: 10 },
+          privacyFit: { public_ok: 9, sensitive_local: 4 },
+          pitfallScenes: [
+            { scene: "coding", reason: "在网页版里手动复制粘贴改多文件仓库是最典型的低效陷阱，上下文断裂且无法跑本地测试。" },
+            { scene: "local_agent", reason: "网页沙箱无法触碰本机文件系统、Git 分支和本地 CLI，无法胜任本机自动化编排。" }
+          ]
+        },
+        {
+          id: "gemini",
+          name: "Gemini",
+          vendor: "Google",
+          category: "general",
+          tags: ["超长上下文", "Google生态", "多模态", "视频理解"],
+          primaryScene: "超长文档/视频直接喂入理解、Google Workspace 联动与高性价比多模态问答。",
+          learningCurve: "低：网页与 Android/Workspace 原生集成，基本零学习成本。",
+          pricingModel: "免费额度慷慨 + Google One AI 订阅（附带云盘空间，家庭组性价比高）。",
+          workflowIntegration: "高（Google 系）：与 Gmail、Docs、Drive、YouTube 深度打通，非 Google 办公栈优势打折。",
+          privacyControl: "中：与 Google 账号体系强绑定，消费版默认保留活动记录，涉密材料需谨慎。",
+          whenNotToUse: "你的核心资料全在本地私密目录或非 Google 生态、且需要极克制精确的代码补丁时别用它，长输出容易发散。",
+          sceneFit: { coding: 7, research: 8, writing: 8, efficiency: 9, multimodal: 9, local_agent: 4 },
+          budgetFit: { free_first: 9, paid_main: 9, sota_any: 9 },
+          privacyFit: { public_ok: 9, sensitive_local: 3 },
+          pitfallScenes: [
+            { scene: "local_agent", reason: "强项在 Google 云端生态与长上下文阅读，而非本机终端权限与多步仓库改造。" }
+          ]
+        },
+        {
+          id: "grok",
+          name: "Grok",
+          vendor: "xAI",
+          category: "general",
+          tags: ["实时资讯", "X舆情", "直率风格", "语音"],
+          primaryScene: "X（Twitter）实时热点追踪、一手舆情脉冲检索与直率不打官腔的头脑风暴。",
+          learningCurve: "低：网页、App 与 X 内置入口一致，提问门槛低。",
+          pricingModel: "有限免费体验 + X Premium / SuperGrok 订阅。",
+          workflowIntegration: "低中：强绑定 X 社交信息流，与企业代码库或办公文档系统集成有限。",
+          privacyControl: "低中：消费级云端产品，不适合投喂未公开财报、客户合同或内部源码。",
+          whenNotToUse: "需要严格学术引用、企业级合规审计或稳定长文档排版时别用它，社交信息流噪声高且容易带偏结论。",
+          sceneFit: { coding: 6, research: 8, writing: 7, efficiency: 7, multimodal: 7, local_agent: 3 },
+          budgetFit: { free_first: 6, paid_main: 8, sota_any: 8 },
+          privacyFit: { public_ok: 8, sensitive_local: 2 },
+          pitfallScenes: [
+            { scene: "writing", reason: "面向正式商业汇报或严谨公文时，社交化口吻与热点噪声会让成稿显得不够克制。" }
+          ]
+        },
+        {
+          id: "deepseek",
+          name: "DeepSeek",
+          vendor: "深度求索",
+          category: "general",
+          tags: ["开源权重", "高性价比", "中文推理", "本地部署"],
+          primaryScene: "低成本强推理、中文逻辑拆解、以及下载开源权重做私有化/本地部署。",
+          learningCurve: "低（网页）/ 中高（本地自部署需懂量化与显存配置）。",
+          pricingModel: "官方网页免费友好，API 价格极低，开源权重可零许可费自建推理。",
+          workflowIntegration: "高（经由 API/Ollama/vLLM）：几乎所有第三方客户端和 IDE 都能直接接入。",
+          privacyControl: "极高（自部署时）/ 中低（官方免费云端）：能否做到数据不出内网完全取决于是否自建。",
+          whenNotToUse: "指望开箱即用的多模态视频/音频创作或一站式 SaaS 办公套件时别用它，它强在纯文本与代码推理内核。",
+          sceneFit: { coding: 8, research: 7, writing: 8, efficiency: 7, multimodal: 2, local_agent: 8 },
+          budgetFit: { free_first: 10, paid_main: 9, sota_any: 8 },
+          privacyFit: { public_ok: 8, sensitive_local: 9 },
+          pitfallScenes: [
+            { scene: "multimodal", reason: "核心优势在纯文本与推理，不具备 Midjourney/Runway 级别的视觉与视频生产管线。" }
+          ]
+        },
+        {
+          id: "cursor",
+          name: "Cursor",
+          vendor: "Anysphere",
+          category: "coding",
+          tags: ["AI IDE", "Tab补全", "多文件编辑", "代码库索引"],
+          primaryScene: "日常主力写代码、跨文件重构、行级 Tab 预测补全与可视化 Diff 审阅。",
+          learningCurve: "低中：基于 VS Code，老用户 5 分钟迁移，需学会控制上下文范围与 Rules。",
+          pricingModel: "有限免费试用 + Pro/Ultra 订阅（按请求或额度计费，重度 Agent 模式消耗快）。",
+          workflowIntegration: "极高：本身就是完整 IDE，原生打通终端、Git、LSP 报错与多模型切换。",
+          privacyControl: "中高：提供 Privacy Mode（代码不落盘训练），但索引与推理仍需走云端模型。",
+          whenNotToUse: "纯非技术岗写 PPT/市场文案，或公司红线要求代码绝对不能离开内网且无自建模型网关时别用它。",
+          sceneFit: { coding: 10, research: 4, writing: 5, efficiency: 6, multimodal: 2, local_agent: 8 },
+          budgetFit: { free_first: 4, paid_main: 10, sota_any: 10 },
+          privacyFit: { public_ok: 9, sensitive_local: 7 },
+          pitfallScenes: [
+            { scene: "research", reason: "IDE 形态为代码 Diff 设计，用来做跨来源文献综述和引用管理完全杀鸡用牛刀。" }
+          ]
+        },
+        {
+          id: "windsurf",
+          name: "Windsurf",
+          vendor: "Codeium",
+          category: "coding",
+          tags: ["AI IDE", "Cascade", "性价比", "代码补全"],
+          primaryScene: "偏重自动化流式改代码的 AI IDE 体验，以及相对克制的订阅成本下的仓库开发。",
+          learningCurve: "低中：同样基于 VS Code 生态，Cascade 多步代理交互直观。",
+          pricingModel: "免费基础补全 + 订阅制（相比同级 AI IDE 价格档位偏亲民）。",
+          workflowIntegration: "高：IDE 内置终端执行与跨文件编辑，但插件与社区规则模板沉淀略少于 Cursor。",
+          privacyControl: "中高：支持零数据保留选项（企业版更完整），推理默认依赖云端。",
+          whenNotToUse: "你已经高度依赖 Cursor 专属规则流或团队统一用终端无头 Agent 跑批处理时别硬切，切换成本大于边际收益。",
+          sceneFit: { coding: 9, research: 3, writing: 4, efficiency: 5, multimodal: 2, local_agent: 7 },
+          budgetFit: { free_first: 6, paid_main: 9, sota_any: 8 },
+          privacyFit: { public_ok: 8, sensitive_local: 6 },
+          pitfallScenes: []
+        },
+        {
+          id: "github-copilot",
+          name: "GitHub Copilot",
+          vendor: "GitHub / Microsoft",
+          category: "coding",
+          tags: ["企业合规", "VS Code", "JetBrains", "PR审查"],
+          primaryScene: "企业合规环境下的代码补全、JetBrains/VS Code 官方插件与 GitHub PR 自动审查。",
+          learningCurve: "极低：装插件登录 GitHub 账号即可，不强迫换掉现有 IDE。",
+          pricingModel: "有限免费版 + 个人/企业按席位订阅，企业采购与合规审计流程最成熟。",
+          workflowIntegration: "极高：原生覆盖 VS Code、JetBrains、Xcode、GitHub Issues/PR 全链路。",
+          privacyControl: "高（企业版）：具备成熟的版权赔付、策略管控与企业零训练承诺。",
+          whenNotToUse: "独立开发者追求最激进的多文件自主重构与极限 Agent 自治能力时别只靠它，它的节奏明显偏保守。",
+          sceneFit: { coding: 8, research: 3, writing: 4, efficiency: 6, multimodal: 1, local_agent: 6 },
+          budgetFit: { free_first: 7, paid_main: 8, sota_any: 7 },
+          privacyFit: { public_ok: 8, sensitive_local: 7 },
+          pitfallScenes: []
+        },
+        {
+          id: "v0",
+          name: "v0",
+          vendor: "Vercel",
+          category: "coding",
+          tags: ["前端原型", "React", "Tailwind", "shadcn", "一键部署"],
+          primaryScene: "把需求或截图 5 分钟变成可交互的 React/Next.js + Tailwind 前端页面原型。",
+          learningCurve: "低：自然语言描述或丢截图即可实时预览，前端工程师可直接拷组件。",
+          pricingModel: "有限免费额度 + 月付订阅（按生成次数/token 消耗）。",
+          workflowIntegration: "中（Vercel 栈极高）：一键推 Vercel 与 shadcn/ui，但非 React 技术栈迁移成本高。",
+          privacyControl: "中：免费版生成记录默认公开可见，私有项目需付费档位。",
+          whenNotToUse: "要做复杂后端状态机、数据库事务或非 React 桌面客户端时别用它，它只擅长把前端皮囊快速做漂亮。",
+          sceneFit: { coding: 7, research: 2, writing: 3, efficiency: 5, multimodal: 6, local_agent: 2 },
+          budgetFit: { free_first: 6, paid_main: 8, sota_any: 7 },
+          privacyFit: { public_ok: 8, sensitive_local: 3 },
+          pitfallScenes: [
+            { scene: "local_agent", reason: "纯云端 UI 原型生成器，无法接入本地脚本、测试框架或系统级任务编排。" }
+          ]
+        },
+        {
+          id: "lovable",
+          name: "Lovable",
+          vendor: "Lovable",
+          category: "coding",
+          tags: ["无代码全栈", "MVP", "Supabase", "快速验证"],
+          primaryScene: "产品经理或非全栈开发者从 0 到 1 快速搭出带登录与数据库的 SaaS MVP。",
+          learningCurve: "极低：对话式生成前后端并自带部署，几乎不用碰命令行。",
+          pricingModel: "极少免费体验 + 订阅制（按消息/积分计费，反复修 Bug 很烧额度）。",
+          workflowIntegration: "中：绑定 Supabase 与 GitHub 双向同步，但深度定制底层架构时容易打架。",
+          privacyControl: "中：云端托管生成与部署，不适合承载强监管金融或内网核心业务。",
+          whenNotToUse: "接手已有复杂存量代码库、或需要严格单测与长期可维护后端架构时别用它，越改到后面技术债越失控。",
+          sceneFit: { coding: 6, research: 2, writing: 3, efficiency: 5, multimodal: 5, local_agent: 2 },
+          budgetFit: { free_first: 4, paid_main: 7, sota_any: 6 },
+          privacyFit: { public_ok: 8, sensitive_local: 2 },
+          pitfallScenes: [
+            { scene: "coding", reason: "适合从 0 搭轻量原型，但在存量生产代码库里用它极易产生黑箱改动和不可控技术债。" }
+          ]
+        },
+        {
+          id: "claude-code",
+          name: "Claude Code",
+          vendor: "Anthropic",
+          category: "cli_agent",
+          tags: ["终端Agent", "仓库级改造", "自动化测试", "Git工作流"],
+          primaryScene: "终端内自主读仓库、改多文件、跑单测与 E2E、修报错并提交 Git 的端到端工程交付。",
+          learningCurve: "中：需要熟悉命令行、Git Diff 审阅与 CLAUDE.md 规范编写。",
+          pricingModel: "需绑定 Claude 订阅或按量 API 计费，长任务 token 消耗大但产出密度高。",
+          workflowIntegration: "极高：原生融入任意 Shell、Git、CI 脚本、Hooks 与 MCP，不挑编辑器。",
+          privacyControl: "高（执行在本地）：文件与命令全在本机可控目录运行，仅上下文发往受控 API。",
+          whenNotToUse: "你连基本命令行和 Git 回滚都不熟、只想点鼠标看可视化界面，或预算极紧不想为长上下文付费时别用它。",
+          sceneFit: { coding: 10, research: 6, writing: 7, efficiency: 7, multimodal: 2, local_agent: 10 },
+          budgetFit: { free_first: 2, paid_main: 9, sota_any: 10 },
+          privacyFit: { public_ok: 9, sensitive_local: 9 },
+          pitfallScenes: [
+            { scene: "multimodal", reason: "纯命令行工程代理，不负责平面视觉设计、视频剪辑或配音渲染。" }
+          ]
+        },
+        {
+          id: "codex-cli",
+          name: "Codex CLI",
+          vendor: "OpenAI",
+          category: "cli_agent",
+          tags: ["开源CLI", "本地沙箱", "自动化编码", "终端Agent"],
+          primaryScene: "本地终端沙箱内执行代码生成、自动化重构、脚本排障与可控审批流。",
+          learningCurve: "中：需要命令行基础，并按需配置审批模式（建议/自动编辑/全自动）。",
+          pricingModel: "CLI 工具本身开源免费，底层按 ChatGPT 订阅额度或 OpenAI API 用量付费。",
+          workflowIntegration: "极高：直接跑在本地 Shell 与 Git 仓库中，易于嵌入个人脚手架或批处理脚本。",
+          privacyControl: "高（开源客户端 + 本地沙箱）：命令执行受本地沙箱限制，可对接自定义兼容端点。",
+          whenNotToUse: "需要可视化拖拽排版、实时语音陪练，或完全不懂终端沙箱权限边界的新手别直接开全自动模式。",
+          sceneFit: { coding: 9, research: 5, writing: 6, efficiency: 7, multimodal: 2, local_agent: 10 },
+          budgetFit: { free_first: 4, paid_main: 9, sota_any: 9 },
+          privacyFit: { public_ok: 9, sensitive_local: 9 },
+          pitfallScenes: []
+        },
+        {
+          id: "perplexity",
+          name: "Perplexity",
+          vendor: "Perplexity AI",
+          category: "research",
+          tags: ["联网搜索", "带引用", "竞品调研", "事实核查"],
+          primaryScene: "替代传统搜索引擎做带可点击信源的实时检索、竞品速查与技术文档核验。",
+          learningCurve: "极低：当成更好用的 Google 搜索框直接提问即可。",
+          pricingModel: "日常免费版够用 + Pro 订阅（解锁深度检索与多模型切换）。",
+          workflowIntegration: "低中：适合作为信息入口与浏览器默认搜索，不负责本地文件写入或代码执行。",
+          privacyControl: "中：云端搜索与记录留存，可关闭 AI 数据保留，但不适合上传内部涉密档案。",
+          whenNotToUse: "需要从零构建严肃长文论点或写复杂多文件代码时别用它，它本质是「检索聚合器」而非深度创作引擎。",
+          sceneFit: { coding: 4, research: 10, writing: 6, efficiency: 9, multimodal: 3, local_agent: 2 },
+          budgetFit: { free_first: 9, paid_main: 9, sota_any: 8 },
+          privacyFit: { public_ok: 9, sensitive_local: 4 },
+          pitfallScenes: [
+            { scene: "local_agent", reason: "纯云端问答搜索引擎，没有任何本机文件读写或命令行编排能力。" },
+            { scene: "coding", reason: "适合查报错文档，但拿来直接写跨文件工程代码缺少仓库上下文与验证闭环。" }
+          ]
+        },
+        {
+          id: "notebooklm",
+          name: "NotebookLM",
+          vendor: "Google",
+          category: "research",
+          tags: ["闭源资料库", "零幻觉溯源", "播客音频", "PDF研读"],
+          primaryScene: "把几十份 PDF/论文/访谈稿锁进封闭资料库，做严格按原文定位引用的精读与播客化听书。",
+          learningCurve: "极低：拖入文件就能提问、出思维导图与双人音频概览。",
+          pricingModel: "免费版非常慷慨，高阶容量随 Google One AI 档位扩展。",
+          workflowIntegration: "中：强在只读研读与知识内化，不适合直接反向同步改写外部业务系统。",
+          privacyControl: "中高：Google 明确承诺 NotebookLM 上传资料不用于训练模型，但仍是云端存储。",
+          whenNotToUse: "需要全网实时热点检索或天马行空的开放式创意发散时别用它，它的刻意约束就是只认你喂进去的材料。",
+          sceneFit: { coding: 3, research: 10, writing: 8, efficiency: 8, multimodal: 6, local_agent: 1 },
+          budgetFit: { free_first: 10, paid_main: 9, sota_any: 8 },
+          privacyFit: { public_ok: 9, sensitive_local: 6 },
+          pitfallScenes: [
+            { scene: "efficiency", reason: "如果你要处理跨软件日程、快捷指令或实时联网任务，封闭资料库形态反而碍事。" }
+          ]
+        },
+        {
+          id: "midjourney",
+          name: "Midjourney",
+          vendor: "Midjourney",
+          category: "multimodal",
+          tags: ["高质量生图", "美学风格", "海报", "概念设计"],
+          primaryScene: "高审美商业配图、品牌视觉概念探索、插画与统一风格参考图生成。",
+          learningCurve: "中：网页版已大幅降低门槛，但控构图、风格参考和一致性仍需积累提示词手感。",
+          pricingModel: "纯付费订阅制（无长期免费额度），隐藏私有生成图需要更高档位。",
+          workflowIntegration: "低中：以独立创作出图为主，缺少原生矢量分层与精确排版编辑。",
+          privacyControl: "低（基础档生成图默认进入公开社区画廊），商业保密项目必须买 Stealth 隐身档。",
+          whenNotToUse: "要求图片里精准排版大段中文汉字、严格还原产品 CAD 尺寸、或零预算白嫖生图时别用它。",
+          sceneFit: { coding: 1, research: 1, writing: 2, efficiency: 3, multimodal: 10, local_agent: 1 },
+          budgetFit: { free_first: 1, paid_main: 9, sota_any: 10 },
+          privacyFit: { public_ok: 8, sensitive_local: 2 },
+          pitfallScenes: [
+            { scene: "writing", reason: "专精静态视觉美学而非文本逻辑或演示结构，文字排版更是它的明显短板。" }
+          ]
+        },
+        {
+          id: "runway",
+          name: "Runway",
+          vendor: "Runway",
+          category: "multimodal",
+          tags: ["AI视频", "图生视频", "运镜控制", "后期特效"],
+          primaryScene: "短片概念镜头生成、图生视频动态化、镜头运动控制与影视级 AI 后期擦除。",
+          learningCurve: "中：需要懂基础镜头语言与关键帧衔接，否则抽卡成本极高。",
+          pricingModel: "极少量免费试玩积分 + 月付订阅（高分辨率视频生成消耗积分极快）。",
+          workflowIntegration: "中：可导出素材进 Premiere/DaVinci 剪辑流，无法直接替代完整非线性剪辑软件。",
+          privacyControl: "中：云端渲染与资产托管，商业保密片花需留意团队版数据条款。",
+          whenNotToUse: "要做 10 分钟以上口播录屏、精准人物口型对白或严格物理因果演示时别用它，抽卡返工比实拍更贵。",
+          sceneFit: { coding: 1, research: 1, writing: 1, efficiency: 2, multimodal: 10, local_agent: 1 },
+          budgetFit: { free_first: 2, paid_main: 8, sota_any: 10 },
+          privacyFit: { public_ok: 8, sensitive_local: 3 },
+          pitfallScenes: [
+            { scene: "efficiency", reason: "视频生成是重算力高消耗创作流，拿来做日常办公提效完全南辕北辙。" }
+          ]
+        },
+        {
+          id: "elevenlabs",
+          name: "ElevenLabs",
+          vendor: "ElevenLabs",
+          category: "multimodal",
+          tags: ["拟真配音", "声音克隆", "多语种配音", "语音Agent"],
+          primaryScene: "高拟真度视频旁白、播客配音、多语种口型翻译与低延迟实时语音 Agent 合成。",
+          learningCurve: "低：输入文本选音色即可出片，进阶可调停顿、情感与专属声音克隆。",
+          pricingModel: "少量免费字符试听 + 分级月付订阅（按字符/分钟计费，商用需付费授权）。",
+          workflowIntegration: "高：提供成熟 REST/WebSocket API，易接入视频流水线与实时语音应用。",
+          privacyControl: "中：涉及生物特征级的声音克隆，云端存储与授权合规必须明确本人许可。",
+          whenNotToUse: "只是内部会议转文字或随便听个网页朗读时别花这份钱，系统自带 TTS 或开源本地语音就够用了。",
+          sceneFit: { coding: 2, research: 2, writing: 3, efficiency: 5, multimodal: 9, local_agent: 3 },
+          budgetFit: { free_first: 4, paid_main: 9, sota_any: 9 },
+          privacyFit: { public_ok: 8, sensitive_local: 3 },
+          pitfallScenes: []
+        },
+        {
+          id: "notion-ai",
+          name: "Notion AI",
+          vendor: "Notion",
+          category: "office",
+          tags: ["知识库问答", "会议纪要", "团队文档", "数据库自动填表"],
+          primaryScene: "在已有 Notion 团队知识库内直接做跨页问答、会议纪要提炼与数据库属性批量填充。",
+          learningCurve: "极低（对 Notion 老用户）：空格键或侧边栏随时唤起，零额外迁移。",
+          pricingModel: "少量试用次数 + 按人头叠加的订阅方案（已有 Notion 套餐基础上另算或打包高阶版）。",
+          workflowIntegration: "极高（仅限 Notion 内部）：与页面、数据库、Slack/Drive 连接器无缝联动。",
+          privacyControl: "中高：承诺不用客户工作区数据训练基础模型，但数据全部强绑定在 Notion 云端。",
+          whenNotToUse: "你的核心文档压根不在 Notion 里、或需要强逻辑代码/深度研究时别为了 AI 功能硬迁过去，得不偿失。",
+          sceneFit: { coding: 2, research: 6, writing: 8, efficiency: 9, multimodal: 2, local_agent: 2 },
+          budgetFit: { free_first: 3, paid_main: 8, sota_any: 7 },
+          privacyFit: { public_ok: 8, sensitive_local: 4 },
+          pitfallScenes: [
+            { scene: "research", reason: "擅长检索你已存进 Notion 的内部文档，但做开放世界一手文献深度调研明显乏力。" }
+          ]
+        },
+        {
+          id: "gamma",
+          name: "Gamma",
+          vendor: "Gamma",
+          category: "office",
+          tags: ["AI做PPT", "演示文稿", "一页简报", "快速排版"],
+          primaryScene: "把大纲或长文在 3 分钟内变成版式干净、可直接分享或导出 PPTX 的演示文稿。",
+          learningCurve: "极低：贴入提纲选主题即成稿，卡片式微调比传统拉文本框快得多。",
+          pricingModel: "一次性免费体验积分 + 月付订阅（去水印、高清导出与无限生成需付费）。",
+          workflowIntegration: "中：支持导出 PPTX/PDF 与在线链接分享，但导出后在 PowerPoint 里精修偶有字体走样。",
+          privacyControl: "中：纯云端排版渲染，不要把未公开并购或绝密财务明细直接贴进免费账号。",
+          whenNotToUse: "公司要求严格套用官方 VI 母版、每页像素级对齐或放大量动态 Excel 数据图表时别用它，改格式比手做还累。",
+          sceneFit: { coding: 1, research: 3, writing: 9, efficiency: 8, multimodal: 6, local_agent: 1 },
+          budgetFit: { free_first: 6, paid_main: 8, sota_any: 7 },
+          privacyFit: { public_ok: 8, sensitive_local: 3 },
+          pitfallScenes: [
+            { scene: "coding", reason: "演示排版工具，与工程开发和代码质量验证没有任何关系。" }
+          ]
+        },
+        {
+          id: "raycast-ai",
+          name: "Raycast AI",
+          vendor: "Raycast",
+          category: "office",
+          tags: ["桌面启动器", "快捷键", "划词改写", "多模型路由"],
+          primaryScene: "全局快捷键 1 秒唤起的划词翻译/润色、剪贴板处理、自定义 AI 指令与本地扩展联动。",
+          learningCurve: "低中：适合习惯键盘流的用户，配置好 Quick AI 与自定义指令后效率倍增。",
+          pricingModel: "启动器本体免费，AI 功能需 Pro 订阅（高阶模型包需额外加购）。",
+          workflowIntegration: "极高（桌面层）：横跨所有 App 随时触发，无需切浏览器标签页，但深度依赖 macOS（Windows 版持续追赶中）。",
+          privacyControl: "中高：剪贴板与扩展数据本地保存，AI 请求支持切换不同云端模型或通过扩展接本地模型。",
+          whenNotToUse: "习惯纯鼠标操作、或需要持续两小时的多轮长文档共创与大仓库代码审阅时别用它，弹窗形态不适合深度长会话。",
+          sceneFit: { coding: 5, research: 5, writing: 7, efficiency: 10, multimodal: 2, local_agent: 7 },
+          budgetFit: { free_first: 4, paid_main: 9, sota_any: 8 },
+          privacyFit: { public_ok: 8, sensitive_local: 7 },
+          pitfallScenes: []
+        }
+      ];
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function validateProducts(products) {
+        const errors = [];
+        if (!Array.isArray(products) || products.length < 20) {
+          errors.push("产品数量必须不少于 20 个");
+          return { valid: false, errors };
+        }
+        const seen = new Set();
+        for (const p of products) {
+          if (!p || !p.id || !p.name) {
+            errors.push("存在缺少 id 或 name 的产品项");
+            continue;
+          }
+          if (seen.has(p.id)) {
+            errors.push("重复产品 id: " + p.id);
+          }
+          seen.add(p.id);
+          for (const d of DIMENSIONS) {
+            const val = p[d.key];
+            if (typeof val !== "string" || val.trim().length === 0) {
+              errors.push(p.id + " 缺少维度 " + d.key);
+            }
+          }
+          if (typeof p.whenNotToUse !== "string" || p.whenNotToUse.trim().length < 15) {
+            errors.push(p.id + " 的「什么时候别用」不足 15 字");
+          }
+          for (const sc of SCENARIOS) {
+            if (!p.sceneFit || typeof p.sceneFit[sc.id] !== "number") {
+              errors.push(p.id + " 缺少场景分 " + sc.id);
+            }
+          }
+        }
+        return { valid: errors.length === 0, errors };
+      }
+
+      function scoreProduct(product, prefs) {
+        const scenario = prefs && prefs.scenario ? prefs.scenario : "coding";
+        const budget = prefs && prefs.budget ? prefs.budget : "paid_main";
+        const privacy = prefs && prefs.privacy ? prefs.privacy : "public_ok";
+
+        const sceneScore = (product.sceneFit && product.sceneFit[scenario]) || 0;
+        const budgetScore = (product.budgetFit && product.budgetFit[budget]) || 0;
+        const privacyScore = (product.privacyFit && product.privacyFit[privacy]) || 0;
+
+        // Weighted deterministic score out of 100:
+        // Scenario fit dominates (60%), budget (20% or 15%), privacy (20% or 25% when sensitive_local)
+        const wScene = 0.60;
+        const wPrivacy = privacy === "sensitive_local" ? 0.25 : 0.15;
+        const wBudget = Number((1 - wScene - wPrivacy).toFixed(2));
+
+        let total = (sceneScore * wScene + budgetScore * wBudget + privacyScore * wPrivacy) * 10;
+
+        // Explicit penalty if product has a direct pitfall for this scenario
+        const directPitfall = (product.pitfallScenes || []).find(function (x) {
+          return x.scene === scenario;
+        });
+        if (directPitfall) {
+          total -= 22;
+        }
+        // Hard privacy gate when user explicitly asks for sensitive_local
+        if (privacy === "sensitive_local" && privacyScore <= 3) {
+          total -= 15;
+        }
+
+        const clamped = Math.max(0, Math.min(100, Math.round(total)));
+        return {
+          total: clamped,
+          sceneScore: sceneScore,
+          budgetScore: budgetScore,
+          privacyScore: privacyScore,
+          hasDirectPitfall: Boolean(directPitfall)
+        };
+      }
+
+      function buildRecommendationReason(product, prefs, breakdown) {
+        const parts = [];
+        if (breakdown.sceneScore >= 9) {
+          parts.push("本场景第一梯队主力");
+        } else if (breakdown.sceneScore >= 7) {
+          parts.push("本场景适配度稳健");
+        } else {
+          parts.push("可作为本场景补充方案");
+        }
+        if (prefs.budget === "free_first" && breakdown.budgetScore >= 8) {
+          parts.push("免费/低成本友好");
+        } else if (prefs.budget === "sota_any" && breakdown.budgetScore >= 9) {
+          parts.push("追求上限不妥协");
+        }
+        if (prefs.privacy === "sensitive_local" && breakdown.privacyScore >= 7) {
+          parts.push("本地执行或数据可控性更优");
+        }
+        return parts.join(" · ") + "——" + product.primaryScene;
+      }
+
+      function recommendTools(prefs, products) {
+        const list = Array.isArray(products) ? products : PRODUCTS;
+        const normalized = {
+          scenario: (prefs && prefs.scenario) || "coding",
+          budget: (prefs && prefs.budget) || "paid_main",
+          privacy: (prefs && prefs.privacy) || "public_ok"
+        };
+
+        const scored = list.map(function (product) {
+          const breakdown = scoreProduct(product, normalized);
+          return {
+            product: product,
+            score: breakdown.total,
+            breakdown: breakdown,
+            reason: buildRecommendationReason(product, normalized, breakdown)
+          };
+        });
+
+        scored.sort(function (a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          if (b.breakdown.sceneScore !== a.breakdown.sceneScore) {
+            return b.breakdown.sceneScore - a.breakdown.sceneScore;
+          }
+          return a.product.id.localeCompare(b.product.id);
+        });
+
+        const top = scored.slice(0, 3);
+        const topIds = new Set(top.map(function (t) { return t.product.id; }));
+
+        // Build 1-2 scene-specific avoid items:
+        // 1) Direct pitfallScenes matching the chosen scenario
+        // 2) If sensitive_local and still < 2, add a high-temptation low-privacy tool
+        // 3) If still < 2, pick the lowest-fit popular tool not in topIds
+        const avoid = [];
+        const avoidIds = new Set();
+
+        for (const item of list) {
+          if (topIds.has(item.id) || avoidIds.has(item.id)) continue;
+          const match = (item.pitfallScenes || []).find(function (ps) {
+            return ps.scene === normalized.scenario;
+          });
+          if (match) {
+            avoid.push({
+              product: item,
+              pitfallReason: match.reason,
+              tag: "场景典型踩坑"
+            });
+            avoidIds.add(item.id);
+          }
+          if (avoid.length >= 2) break;
+        }
+
+        if (avoid.length < 2 && normalized.privacy === "sensitive_local") {
+          const privacyRisk = list
+            .filter(function (p) { return !topIds.has(p.id) && !avoidIds.has(p.id); })
+            .sort(function (a, b) {
+              const pa = (a.privacyFit && a.privacyFit.sensitive_local) || 0;
+              const pb = (b.privacyFit && b.privacyFit.sensitive_local) || 0;
+              if (pa !== pb) return pa - pb;
+              return ((b.sceneFit && b.sceneFit[normalized.scenario]) || 0) - ((a.sceneFit && a.sceneFit[normalized.scenario]) || 0);
+            });
+          if (privacyRisk.length > 0) {
+            const p = privacyRisk[0];
+            avoid.push({
+              product: p,
+              pitfallReason: "你选择了「偏敏感尽量本地」，但该工具强依赖云端托管或默认公开画廊/账号绑定，不适合投喂涉密材料。",
+              tag: "隐私边界预警"
+            });
+            avoidIds.add(p.id);
+          }
+        }
+
+        if (avoid.length < 2 && normalized.budget === "free_first") {
+          const budgetTrap = list
+            .filter(function (p) { return !topIds.has(p.id) && !avoidIds.has(p.id); })
+            .sort(function (a, b) {
+              const ba = (a.budgetFit && a.budgetFit.free_first) || 0;
+              const bb = (b.budgetFit && b.budgetFit.free_first) || 0;
+              if (ba !== bb) return ba - bb;
+              return a.id.localeCompare(b.id);
+            });
+          if (budgetTrap.length > 0) {
+            const p = budgetTrap[0];
+            avoid.push({
+              product: p,
+              pitfallReason: "你选择了「免费优先」，但该产品几乎无可用免费额度或高强度使用消耗极快，容易卡在半路被迫付费。",
+              tag: "预算踩坑预警"
+            });
+            avoidIds.add(p.id);
+          }
+        }
+
+        if (avoid.length < 2) {
+          const fallback = scored
+            .slice()
+            .reverse()
+            .find(function (s) { return !topIds.has(s.product.id) && !avoidIds.has(s.product.id); });
+          if (fallback) {
+            avoid.push({
+              product: fallback.product,
+              pitfallReason: "该产品定位与当前场景错位，硬用会导致高频返工。",
+              tag: "定位错位"
+            });
+            avoidIds.add(fallback.product.id);
+          }
+        }
+
+        return {
+          prefs: normalized,
+          top: top,
+          avoid: avoid.slice(0, 2)
+        };
+      }
+
+      function filterProducts(products, options) {
+        const list = Array.isArray(products) ? products : PRODUCTS;
+        const category = (options && options.category) || "all";
+        const query = ((options && options.query) || "").trim().toLowerCase();
+
+        return list.filter(function (p) {
+          if (category !== "all" && p.category !== category) {
+            return false;
+          }
+          if (!query) return true;
+          const haystack = [
+            p.name,
+            p.vendor,
+            p.category,
+            (p.tags || []).join(" "),
+            p.primaryScene,
+            p.learningCurve,
+            p.pricingModel,
+            p.workflowIntegration,
+            p.privacyControl,
+            p.whenNotToUse
+          ].join(" ").toLowerCase();
+          return haystack.indexOf(query) !== -1;
+        });
+      }
+
+      function buildComparison(productIds, products) {
+        const list = Array.isArray(products) ? products : PRODUCTS;
+        const map = new Map(list.map(function (p) { return [p.id, p]; }));
+        const uniqueIds = [];
+        for (const id of (productIds || [])) {
+          if (map.has(id) && uniqueIds.indexOf(id) === -1) {
+            uniqueIds.push(id);
+          }
+          if (uniqueIds.length >= 3) break;
+        }
+        const items = uniqueIds.map(function (id) { return map.get(id); });
+        const rows = DIMENSIONS.map(function (d) {
+          return {
+            key: d.key,
+            label: d.label,
+            values: items.map(function (p) { return p[d.key]; })
+          };
+        });
+        return { items: items, rows: rows };
+      }
+
+      function findLabel(list, id) {
+        const hit = list.find(function (x) { return x.id === id; });
+        return hit ? hit.label : id;
+      }
+
+      function exportDecisionMarkdown(state, products) {
+        const list = Array.isArray(products) ? products : PRODUCTS;
+        const prefs = (state && state.prefs) || { scenario: "coding", budget: "paid_main", privacy: "public_ok" };
+        const rec = (state && state.recommendation) || recommendTools(prefs, list);
+        const compare = buildComparison((state && state.compareIds) || [], list);
+
+        const lines = [];
+        lines.push("# 《AI 图鉴》选型备忘录");
+        lines.push("");
+        lines.push("- **任务场景**：" + findLabel(SCENARIOS, prefs.scenario));
+        lines.push("- **预算偏好**：" + findLabel(BUDGETS, prefs.budget));
+        lines.push("- **数据敏感度**：" + findLabel(PRIVACY_LEVELS, prefs.privacy));
+        lines.push("- **底层模型能力/价格对照**：[大模型斩杀线（model-cutline）](https://github.com/zhoujinq/model-cutline)");
+        lines.push("");
+        lines.push("## Top 3 首选工具");
+        lines.push("");
+        rec.top.forEach(function (item, idx) {
+          lines.push((idx + 1) + ". **" + item.product.name + "**（" + item.product.vendor + " · 匹配度 " + item.score + "/100）");
+          lines.push("   - 推荐理由：" + item.reason);
+          lines.push("   - 免费/定价：" + item.product.pricingModel);
+          lines.push("   - 什么时候别用：" + item.product.whenNotToUse);
+        });
+        lines.push("");
+        lines.push("## 本场景建议避开（避坑清单）");
+        lines.push("");
+        rec.avoid.forEach(function (item) {
+          lines.push("- **避开 " + item.product.name + "**（" + item.tag + "）：" + item.pitfallReason);
+          lines.push("  - 硬核边界：" + item.product.whenNotToUse);
+        });
+
+        if (compare.items.length >= 2) {
+          lines.push("");
+          lines.push("## 并排对比（" + compare.items.map(function (p) { return p.name; }).join(" vs ") + "）");
+          lines.push("");
+          lines.push("| 评估维度 | " + compare.items.map(function (p) { return p.name; }).join(" | ") + " |");
+          lines.push("| --- | " + compare.items.map(function () { return "---"; }).join(" | ") + " |");
+          compare.rows.forEach(function (row) {
+            const cells = row.values.map(function (v) { return String(v).replace(/\|/g, "\\|"); });
+            lines.push("| " + row.label + " | " + cells.join(" | ") + " |");
+          });
+        }
+
+        lines.push("");
+        lines.push("---");
+        lines.push("*由《AI 图鉴》v1.0.0（https://zhoujinq.github.io/ai-atlas/）离线生成。*");
+        return lines.join("\n");
+      }
+
+      const api = {
+        VERSION: "1.0.0",
+        CATEGORIES: CATEGORIES,
+        SCENARIOS: SCENARIOS,
+        BUDGETS: BUDGETS,
+        PRIVACY_LEVELS: PRIVACY_LEVELS,
+        DIMENSIONS: DIMENSIONS,
+        PRODUCTS: PRODUCTS,
+        escapeHtml: escapeHtml,
+        validateProducts: validateProducts,
+        scoreProduct: scoreProduct,
+        recommendTools: recommendTools,
+        filterProducts: filterProducts,
+        buildComparison: buildComparison,
+        exportDecisionMarkdown: exportDecisionMarkdown
+      };
+
+      if (typeof module !== "undefined" && module.exports) {
+        module.exports = api;
+      }
+      if (root) {
+        root.AIAtlasCore = api;
+      }
+    })(typeof globalThis !== "undefined" ? globalThis : window);
+  </script>
+
+  <!-- UI wiring: reads pure data/functions from AIAtlasCore -->
+  <script id="app-ui">
+    (function () {
+      "use strict";
+      const Core = window.AIAtlasCore;
+      const esc = Core.escapeHtml;
+
+      const state = {
+        scenario: "coding",
+        budget: "paid_main",
+        privacy: "public_ok",
+        category: "all",
+        query: "",
+        compareIds: [],
+        mdOpen: false
+      };
+
+      const el = {
+        ctrlScenario: document.getElementById("ctrl-scenario"),
+        ctrlBudget: document.getElementById("ctrl-budget"),
+        ctrlPrivacy: document.getElementById("ctrl-privacy"),
+        topList: document.getElementById("decision-top-list"),
+        avoidList: document.getElementById("decision-avoid-list"),
+        btnCopyMd: document.getElementById("btn-copy-md"),
+        btnDownloadMd: document.getElementById("btn-download-md"),
+        btnToggleMd: document.getElementById("btn-toggle-md"),
+        exportStatus: document.getElementById("export-status"),
+        mdPreviewWrap: document.getElementById("md-preview-wrap"),
+        mdPreview: document.getElementById("md-preview"),
+        comparePanel: document.getElementById("compare-panel"),
+        compareTitle: document.getElementById("compare-title"),
+        compareHint: document.getElementById("compare-hint"),
+        compareTableWrap: document.getElementById("compare-table-wrap"),
+        btnClearCompare: document.getElementById("btn-clear-compare"),
+        ctrlCategory: document.getElementById("ctrl-category"),
+        searchInput: document.getElementById("atlas-search"),
+        atlasCount: document.getElementById("atlas-count"),
+        btnResetFilters: document.getElementById("btn-reset-filters"),
+        atlasGrid: document.getElementById("atlas-grid")
+      };
+
+      function getCategoryLabel(catId) {
+        const hit = Core.CATEGORIES.find(function (c) { return c.id === catId; });
+        return hit ? hit.label : catId;
+      }
+
+      function renderPills(container, items, activeId, dataAttr) {
+        container.innerHTML = items.map(function (item) {
+          const isActive = item.id === activeId;
+          return (
+            '<button type="button" class="pill-btn' + (isActive ? " active" : "") + '" ' +
+            'data-' + dataAttr + '="' + esc(item.id) + '" ' +
+            'aria-pressed="' + (isActive ? "true" : "false") + '">' +
+            esc(item.label) +
+            "</button>"
+          );
+        }).join("");
+      }
+
+      function renderCategoryPills() {
+        const counts = { all: Core.PRODUCTS.length };
+        Core.PRODUCTS.forEach(function (p) {
+          counts[p.category] = (counts[p.category] || 0) + 1;
+        });
+        el.ctrlCategory.innerHTML = Core.CATEGORIES.map(function (c) {
+          const isActive = c.id === state.category;
+          const cnt = counts[c.id] || 0;
+          return (
+            '<button type="button" class="pill-btn' + (isActive ? " active" : "") + '" ' +
+            'data-category="' + esc(c.id) + '" ' +
+            'aria-pressed="' + (isActive ? "true" : "false") + '">' +
+            esc(c.label) + " (" + cnt + ")" +
+            "</button>"
+          );
+        }).join("");
+      }
+
+      function renderDecision() {
+        const prefs = {
+          scenario: state.scenario,
+          budget: state.budget,
+          privacy: state.privacy
+        };
+        const rec = Core.recommendTools(prefs, Core.PRODUCTS);
+
+        el.topList.innerHTML = rec.top.map(function (item, idx) {
+          const p = item.product;
+          const isCompared = state.compareIds.indexOf(p.id) !== -1;
+          return (
+            '<article class="rec-card" data-rec-id="' + esc(p.id) + '">' +
+              '<div class="rec-card-head">' +
+                '<span class="rec-name"><span class="rec-rank">' + (idx + 1) + '</span>' + esc(p.name) + "</span>" +
+                '<span class="rec-score">匹配度 ' + item.score + " / 100</span>" +
+              "</div>" +
+              '<p class="rec-reason">' + esc(item.reason) + "</p>" +
+              '<div class="rec-meta-row">' +
+                "<span>" + esc(p.vendor) + " · " + esc(getCategoryLabel(p.category)) + "</span>" +
+                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '">' +
+                  (isCompared ? "✓ 已在对比" : "+ 加入对比") +
+                "</button>" +
+              "</div>" +
+            "</article>"
+          );
+        }).join("");
+
+        el.avoidList.innerHTML = rec.avoid.map(function (item) {
+          const p = item.product;
+          return (
+            '<article class="avoid-card" data-avoid-id="' + esc(p.id) + '">' +
+              '<div class="avoid-head">' +
+                '<span class="avoid-name">避开：' + esc(p.name) + "</span>" +
+                '<span class="avoid-badge">' + esc(item.tag) + "</span>" +
+              "</div>" +
+              '<p class="avoid-reason">' + esc(item.pitfallReason) + "</p>" +
+              '<p class="avoid-boundary"><strong>通用边界：</strong>' + esc(p.whenNotToUse) + "</p>" +
+            "</article>"
+          );
+        }).join("");
+
+        if (state.mdOpen) {
+          el.mdPreview.value = currentMarkdown();
+        }
+      }
+
+      function renderCompare() {
+        const cmp = Core.buildComparison(state.compareIds, Core.PRODUCTS);
+        const count = cmp.items.length;
+        el.compareTitle.textContent = "并排对比槽（已选 " + count + " / 3）";
+        el.btnClearCompare.style.display = count > 0 ? "inline-flex" : "none";
+
+        if (count < 2) {
+          el.comparePanel.classList.add("empty");
+          el.compareTableWrap.style.display = "none";
+          el.compareTableWrap.innerHTML = "";
+          el.compareHint.style.display = "block";
+          el.compareHint.textContent = count === 0
+            ? "在下方任意产品卡片点击「+ 对比」，勾选 2–3 个产品即可在此展开 6 维差异对照表。"
+            : "已选中 " + cmp.items[0].name + "，再选 1–2 个产品即可展开 6 维并排对照。";
+          return;
+        }
+
+        el.comparePanel.classList.remove("empty");
+        el.compareHint.style.display = "none";
+        el.compareTableWrap.style.display = "block";
+
+        const headCols = cmp.items.map(function (p) {
+          return (
+            "<th>" +
+              esc(p.name) +
+              ' <button type="button" class="btn btn-sm" style="margin-left:6px;" data-toggle-compare="' + esc(p.id) + '" aria-label="移除 ' + esc(p.name) + '">移除</button>' +
+            "</th>"
+          );
+        }).join("");
+
+        const bodyRows = cmp.rows.map(function (row) {
+          const cls = row.key === "whenNotToUse" ? ' class="row-avoid"' : "";
+          const cells = row.values.map(function (v) {
+            return "<td>" + esc(v) + "</td>";
+          }).join("");
+          return "<tr" + cls + "><th>" + esc(row.label) + "</th>" + cells + "</tr>";
+        }).join("");
+
+        el.compareTableWrap.innerHTML =
+          '<table class="compare-table" aria-label="AI 产品 6 维并排对比表">' +
+            "<thead><tr><th>评估维度</th>" + headCols + "</tr></thead>" +
+            "<tbody>" + bodyRows + "</tbody>" +
+          "</table>";
+      }
+
+      function renderAtlas() {
+        const filtered = Core.filterProducts(Core.PRODUCTS, {
+          category: state.category,
+          query: state.query
+        });
+        el.atlasCount.textContent = "显示 " + filtered.length + " / " + Core.PRODUCTS.length + " 个产品";
+
+        if (filtered.length === 0) {
+          el.atlasGrid.innerHTML =
+            '<div class="empty-state" style="grid-column: 1 / -1;">' +
+              "没有找到匹配「" + esc(state.query) + "」的产品，试试换个关键词或点击「重置筛选」。" +
+            "</div>";
+          return;
+        }
+
+        el.atlasGrid.innerHTML = filtered.map(function (p) {
+          const isCompared = state.compareIds.indexOf(p.id) !== -1;
+          return (
+            '<article class="product-card' + (isCompared ? " is-compared" : "") + '" data-product-id="' + esc(p.id) + '">' +
+              '<div class="product-head">' +
+                '<div class="product-title-wrap">' +
+                  '<h3 class="product-name">' + esc(p.name) + "</h3>" +
+                  '<div class="product-vendor"><span class="cat-tag">' + esc(getCategoryLabel(p.category)) + "</span>" + esc(p.vendor) + "</div>" +
+                "</div>" +
+                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '">' +
+                  (isCompared ? "✓ 已选对比" : "+ 对比") +
+                "</button>" +
+              "</div>" +
+              '<dl class="dim-list">' +
+                '<div class="dim-row"><dt class="dim-key">主攻场景</dt><dd class="dim-val">' + esc(p.primaryScene) + "</dd></div>" +
+                '<div class="dim-row"><dt class="dim-key">上手门槛</dt><dd class="dim-val">' + esc(p.learningCurve) + "</dd></div>" +
+                '<div class="dim-row"><dt class="dim-key">免费/定价</dt><dd class="dim-val">' + esc(p.pricingModel) + "</dd></div>" +
+                '<div class="dim-row"><dt class="dim-key">工作流集成</dt><dd class="dim-val">' + esc(p.workflowIntegration) + "</dd></div>" +
+                '<div class="dim-row"><dt class="dim-key">隐私可控性</dt><dd class="dim-val">' + esc(p.privacyControl) + "</dd></div>" +
+              "</dl>" +
+              '<div class="avoid-box">' +
+                "<strong>什么时候别用（硬核避坑判据）</strong>" +
+                esc(p.whenNotToUse) +
+              "</div>" +
+            "</article>"
+          );
+        }).join("");
+      }
+
+      function currentMarkdown() {
+        const prefs = {
+          scenario: state.scenario,
+          budget: state.budget,
+          privacy: state.privacy
+        };
+        return Core.exportDecisionMarkdown({
+          prefs: prefs,
+          recommendation: Core.recommendTools(prefs, Core.PRODUCTS),
+          compareIds: state.compareIds
+        }, Core.PRODUCTS);
+      }
+
+      function setStatus(msg) {
+        el.exportStatus.textContent = msg;
+      }
+
+      function toggleCompare(productId) {
+        const idx = state.compareIds.indexOf(productId);
+        if (idx !== -1) {
+          state.compareIds.splice(idx, 1);
+          setStatus("");
+        } else {
+          if (state.compareIds.length >= 3) {
+            setStatus("最多同时对比 3 个产品，请先移除 1 个再添加。");
+            return;
+          }
+          state.compareIds.push(productId);
+          setStatus("");
+        }
+        renderDecision();
+        renderCompare();
+        renderAtlas();
+      }
+
+      function renderAll() {
+        renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
+        renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
+        renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
+        renderCategoryPills();
+        renderDecision();
+        renderCompare();
+        renderAtlas();
+      }
+
+      // Event delegation
+      el.ctrlScenario.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-scenario]");
+        if (!btn) return;
+        state.scenario = btn.getAttribute("data-scenario");
+        renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
+        renderDecision();
+      });
+
+      el.ctrlBudget.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-budget]");
+        if (!btn) return;
+        state.budget = btn.getAttribute("data-budget");
+        renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
+        renderDecision();
+      });
+
+      el.ctrlPrivacy.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-privacy]");
+        if (!btn) return;
+        state.privacy = btn.getAttribute("data-privacy");
+        renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
+        renderDecision();
+      });
+
+      el.ctrlCategory.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-category]");
+        if (!btn) return;
+        state.category = btn.getAttribute("data-category");
+        renderCategoryPills();
+        renderAtlas();
+      });
+
+      el.searchInput.addEventListener("input", function (e) {
+        state.query = e.target.value;
+        renderAtlas();
+      });
+
+      el.btnResetFilters.addEventListener("click", function () {
+        state.category = "all";
+        state.query = "";
+        el.searchInput.value = "";
+        renderCategoryPills();
+        renderAtlas();
+      });
+
+      document.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-toggle-compare]");
+        if (!btn) return;
+        toggleCompare(btn.getAttribute("data-toggle-compare"));
+      });
+
+      el.btnClearCompare.addEventListener("click", function () {
+        state.compareIds = [];
+        setStatus("");
+        renderDecision();
+        renderCompare();
+        renderAtlas();
+      });
+
+      el.btnToggleMd.addEventListener("click", function () {
+        state.mdOpen = !state.mdOpen;
+        el.mdPreviewWrap.classList.toggle("open", state.mdOpen);
+        if (state.mdOpen) {
+          el.mdPreview.value = currentMarkdown();
+        }
+      });
+
+      el.btnCopyMd.addEventListener("click", function () {
+        const md = currentMarkdown();
+        el.mdPreview.value = md;
+        state.mdOpen = true;
+        el.mdPreviewWrap.classList.add("open");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(md).then(function () {
+            setStatus("已复制 Markdown 选型备忘录到剪贴板。");
+          }).catch(function () {
+            el.mdPreview.select();
+            setStatus("已展开 Markdown 预览，可直接全选复制。");
+          });
+        } else {
+          el.mdPreview.select();
+          setStatus("已展开 Markdown 预览，可直接全选复制。");
+        }
+      });
+
+      el.btnDownloadMd.addEventListener("click", function () {
+        const md = currentMarkdown();
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "ai-atlas-decision-" + state.scenario + ".md";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setStatus("已触发下载 ai-atlas-decision-" + state.scenario + ".md。");
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
