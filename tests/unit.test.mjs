@@ -164,6 +164,153 @@ test("10. Privacy & secret scan across repository files", () => {
   }
 });
 
+
+test("11. Catalog matrix is exactly 20 products x 6 dimensions, with valid categories, vendors, tags and 0-10 fit scores", () => {
+  assert.equal(Core.PRODUCTS.length, 20);
+  assert.equal(Core.DIMENSIONS.length, 6);
+  assert.equal(Core.validateProducts(Core.PRODUCTS).valid, true);
+  const counts = {};
+  for (const p of Core.PRODUCTS) counts[p.category] = (counts[p.category] || 0) + 1;
+  const categoryIds = Core.CATEGORIES.filter((c) => c.id !== "all").map((c) => c.id);
+  assert.deepEqual(Object.keys(counts).sort(), Array.from(categoryIds).sort(), "Every category must contain at least one product");
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 20);
+  assert.equal(new Set(Core.PRODUCTS.map((p) => p.name.toLowerCase())).size, 20);
+});
+
+test("12. validateProducts rejects wrong count, bad category, out-of-range scores, unknown fit keys and bad pitfall scenes", () => {
+  const clone = () => Core.PRODUCTS.map((p) => JSON.parse(JSON.stringify(p)));
+  assert.equal(Core.validateProducts(clone().slice(0, 19)).valid, false);
+  assert.equal(Core.validateProducts(clone().concat([clone()[0]])).valid, false);
+  assert.equal(Core.validateProducts(null).valid, false);
+
+  let bad = clone();
+  bad[3].category = "unknown_cat";
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("分类无效")));
+
+  bad = clone();
+  bad[4].budgetFit.free_first = 42;
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("budgetFit.free_first")));
+
+  bad = clone();
+  bad[5].privacyFit.sensitive_local = "高";
+  assert.equal(Core.validateProducts(bad).valid, false);
+
+  bad = clone();
+  delete bad[6].sceneFit.writing;
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("sceneFit.writing")));
+
+  bad = clone();
+  bad[7].sceneFit.unknown_scene = 5;
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("未知键")));
+
+  bad = clone();
+  bad[8].pitfallScenes = [{ scene: "not_a_scene", reason: "理由足够长的一句话说明" }];
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("避坑场景无效")));
+
+  bad = clone();
+  bad[9].vendor = "";
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("vendor")));
+
+  bad = clone();
+  bad[10].name = bad[11].name;
+  assert.ok(Core.validateProducts(bad).errors.some((e) => e.includes("重复产品名称")));
+
+  bad = clone();
+  bad[1] = null;
+  assert.equal(Core.validateProducts(bad).valid, false);
+});
+
+test("13. Unknown scenario/budget/privacy preferences fall back to defaults instead of scoring every product as zero", () => {
+  const defaults = Core.recommendTools({ scenario: "coding", budget: "paid_main", privacy: "public_ok" });
+  for (const prefs of [{ scenario: "nope", budget: "x", privacy: "y" }, null, "coding", 42, { scenario: ["coding"] }]) {
+    const rec = Core.recommendTools(prefs);
+    assert.deepEqual({ ...rec.prefs }, { scenario: "coding", budget: "paid_main", privacy: "public_ok" });
+    assert.deepEqual(rec.top.map((t) => t.product.id), defaults.top.map((t) => t.product.id));
+  }
+  const partial = Core.recommendTools({ scenario: "research", budget: "bogus" });
+  assert.equal(partial.prefs.scenario, "research");
+  assert.equal(partial.prefs.budget, "paid_main");
+  const md = Core.exportDecisionMarkdown({ prefs: { scenario: "<script>", budget: null, privacy: undefined } });
+  assert.ok(md.includes("- **任务场景**：写代码"));
+  assert.ok(!md.includes("<script>"));
+});
+
+test("14. Filter and comparison tolerate non-string queries, unknown categories and non-array id lists", () => {
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { query: 123 }).length >= 0, true);
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { category: "does-not-exist", query: "" }).length, 20);
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { category: null, query: "   " }).length, 20);
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { query: "  cLaUdE  " }).some((p) => p.id === "claude"), true);
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { query: "<img src=x onerror=alert(1)>" }).length, 0);
+  assert.equal(Core.buildComparison("claude").items.length, 0);
+  assert.equal(Core.buildComparison({ 0: "claude" }).items.length, 0);
+  assert.equal(Core.buildComparison([null, 3, {}, "cursor", "cursor"]).items.length, 1);
+  assert.equal(Core.buildComparison(undefined).rows.length, 6);
+});
+
+test("15. Corrupted localStorage payloads are sanitized field by field and never throw", () => {
+  const defaults = { scenario: "coding", budget: "paid_main", privacy: "public_ok", category: "all", query: "", compareIds: [] };
+  for (const raw of ["{bad json", "null", "[]", '"str"', "42", "", undefined, null, 7, [1, 2]]) {
+    assert.deepEqual(JSON.parse(JSON.stringify(Core.sanitizeStoredState(raw))), defaults, "raw=" + String(raw));
+  }
+  const hostile = JSON.stringify({
+    scenario: '<img src=x onerror=alert(1)>',
+    budget: 5,
+    privacy: null,
+    category: "nope",
+    query: { a: 1 },
+    compareIds: "claude"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(Core.sanitizeStoredState(hostile))), defaults);
+
+  const mixed = Core.sanitizeStoredState(JSON.stringify({
+    scenario: "research",
+    budget: "free_first",
+    privacy: "sensitive_local",
+    category: "coding",
+    query: "<b>x</b>",
+    compareIds: ["claude", "claude", "ghost", "cursor", "gemini", "grok", 7]
+  }));
+  assert.equal(mixed.scenario, "research");
+  assert.equal(mixed.category, "coding");
+  assert.equal(mixed.query, "<b>x</b>");
+  assert.deepEqual(Array.from(mixed.compareIds), ["claude", "cursor", "gemini"]);
+
+  const long = Core.sanitizeStoredState(JSON.stringify({ query: "y".repeat(5000), compareIds: [null, {}, "claude"] }));
+  assert.equal(long.query.length, Core.MAX_QUERY_LENGTH);
+  assert.deepEqual(Array.from(long.compareIds), ["claude"]);
+
+  const roundTrip = Core.sanitizeStoredState(Core.serializeState({ scenario: "writing", compareIds: ["grok", "grok", "v0"] }));
+  assert.equal(roundTrip.scenario, "writing");
+  assert.deepEqual(Array.from(roundTrip.compareIds), ["grok", "v0"]);
+  assert.equal(Core.STORAGE_KEY, "ai-atlas:v1:state");
+});
+
+test("16. Public copy avoids banned jargon and the privacy scan covers tests too", () => {
+  const banned = ["\u5bf9\u9f50", "\u843d\u5730", "\u75db\u70b9", "\u76d8\u6d3b", "\u95ed\u73af", "\u8d4b\u80fd", "\u6293\u624b", "\u0050\u0061\u006e\u006e\u0079", "\u7bb1\u5b50"];
+  const files = ["index.html", "README.md", "CHANGELOG.md", "package.json", "tests/unit.test.mjs", "tests/headless-e2e.mjs"];
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    for (const word of banned) {
+      // Banned words are written as unicode escapes so this file itself stays clean.
+      const hits = text.split("\n").filter((line) => line.includes(word) && true);
+      assert.equal(hits.length, 0, rel + " contains banned word " + word + ": " + hits.join(" | "));
+    }
+  }
+  const secretPatterns = [/ghp_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/, /AKIA[0-9A-Z]{16}/, /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/];
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    for (const re of secretPatterns) assert.equal(re.test(text), false, rel + " matched " + re);
+  }
+});
+
+test("17. Version strings agree across package.json, page title, hero pill, footer and Markdown export", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.version, Core.VERSION);
+  assert.ok(html.includes("<title>《AI 图鉴》v" + Core.VERSION));
+  assert.ok(html.includes('class="version-pill">v' + Core.VERSION));
+  assert.ok(Core.exportDecisionMarkdown({}).includes("《AI 图鉴》v" + Core.VERSION));
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

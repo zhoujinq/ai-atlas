@@ -165,6 +165,87 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
   await page.locator("#btn-clear-compare").click();
   assert.equal(await page.locator(".compare-table").count(), 0);
 
+  // 6. Keyboard focus survives re-rendering of pills and compare buttons
+  await page.locator('[data-scenario="writing"]').focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.getAttribute("data-scenario")),
+    "writing",
+    `[${label}] Focus must stay on the scenario pill after keyboard activation`
+  );
+  await page.locator('[data-category="office"]').focus();
+  await page.keyboard.press("Space");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.getAttribute("data-category")),
+    "office",
+    `[${label}] Focus must stay on the category pill after keyboard activation`
+  );
+  await page.locator("#btn-reset-filters").click();
+  const compareBtn = page.locator('.product-card[data-product-id="claude"] [data-toggle-compare]');
+  await compareBtn.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => {
+      const a = document.activeElement;
+      return a.getAttribute("data-toggle-compare") + ":" + a.getAttribute("aria-pressed");
+    }),
+    "claude:true",
+    `[${label}] Focus must stay on the compare button after keyboard activation`
+  );
+  await page.locator('.product-card[data-product-id="cursor"] [data-toggle-compare]').click();
+
+  // 7. Comparison table scroll region is keyboard reachable and arrow keys scroll it
+  const wrap = page.locator("#compare-table-wrap");
+  assert.equal(await wrap.getAttribute("tabindex"), "0", `[${label}] Compare table wrapper must be focusable`);
+  assert.equal(await wrap.getAttribute("role"), "region");
+  const scrollable = await wrap.evaluate((w) => w.scrollWidth > w.clientWidth + 1);
+  if (scrollable) {
+    await wrap.focus();
+    assert.equal(await page.evaluate(() => document.activeElement.id), "compare-table-wrap");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(400);
+    const scrolled = await wrap.evaluate((w) => w.scrollLeft);
+    assert.ok(scrolled > 0, `[${label}] ArrowRight on focused compare table must scroll horizontally, got ${scrolled}`);
+    await wrap.evaluate((w) => { w.scrollLeft = 0; });
+  }
+  await checkNoOverflow("with-keyboard-compare");
+  await page.locator("#btn-clear-compare").click();
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "compare-title",
+    `[${label}] Clearing comparison hides the clear button, so focus moves to the compare title`
+  );
+
+  // 8. Long unbroken search query must not stretch the empty state past the viewport
+  await page.locator("#atlas-search").evaluate((input) => {
+    input.value = "z".repeat(190);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  assert.equal(await page.locator(".empty-state").count(), 1);
+  const emptyFits = await page.locator(".empty-state").evaluate((node) => node.scrollWidth <= node.clientWidth + 1);
+  assert.equal(emptyFits, true, `[${label}] Empty-state text must wrap long unbroken queries`);
+  await checkNoOverflow("long-query-empty-state");
+  await page.locator("#btn-reset-filters").click();
+
+  // 9. Skip link is the first tab stop and jumps to the decision module
+  // Reload so sequential focus navigation starts from the top of the document.
+  await page.reload({ waitUntil: "networkidle" });
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains("skip-link")), true, `[${label}] First Tab must reach skip link`);
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "module-decision", `[${label}] Skip link must move focus to main content`);
+
+  if (SHOT_DIR) {
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SHOT_DIR, `ai-atlas-${viewport.width}x${viewport.height}.png`), fullPage: true });
+    await page.locator('.product-card[data-product-id="claude"] [data-toggle-compare]').click();
+    await page.locator('.product-card[data-product-id="gemini"] [data-toggle-compare]').click();
+    await page.locator('.product-card[data-product-id="deepseek"] [data-toggle-compare]').click();
+    await page.locator("#compare-panel").screenshot({ path: path.join(SHOT_DIR, `ai-atlas-compare-${viewport.width}x${viewport.height}.png`) });
+    await page.locator("#btn-clear-compare").click();
+  }
+
   // Runtime health checks
   assert.deepEqual(consoleErrors, [], `[${label}] Console errors: ${consoleErrors.join("; ")}`);
   assert.deepEqual(pageErrors, [], `[${label}] Page errors: ${pageErrors.join("; ")}`);
@@ -173,6 +254,71 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
 
   await context.close();
   console.log(`PASS E2E [${label} ${viewport.width}x${viewport.height}]: 0 console/page/network/external errors, 0 horizontal overflow, all flows verified.`);
+}
+
+const SHOT_DIR = process.env.AI_ATLAS_SHOT_DIR || "";
+
+async function runStorageSuite(browser, baseUrl) {
+  const label = "storage";
+  const cases = [
+    ["{bad json", { cards: 20, scenario: "写代码", compare: "并排对比槽（已选 0 / 3）" }],
+    ["null", { cards: 20, scenario: "写代码", compare: "并排对比槽（已选 0 / 3）" }],
+    ["[]", { cards: 20, scenario: "写代码", compare: "并排对比槽（已选 0 / 3）" }],
+    [JSON.stringify({ scenario: '<img src=x onerror="window.__xss=1">', budget: 5, privacy: null, category: "nope", query: { a: 1 }, compareIds: "claude" }), { cards: 20, scenario: "写代码", compare: "并排对比槽（已选 0 / 3）" }],
+    [JSON.stringify({ scenario: "research", budget: "free_first", privacy: "sensitive_local", category: "coding", query: "<b>x</b>", compareIds: ["claude", "claude", "ghost", "cursor", "gemini", "grok", 7] }), { cards: 0, scenario: "深度研究", compare: "并排对比槽（已选 3 / 3）" }]
+  ];
+  for (const [raw, expected] of cases) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(String(err)));
+    page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+    await page.addInitScript((value) => { localStorage.setItem("ai-atlas:v1:state", value); }, raw);
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    assert.equal(await page.locator(".product-card").count(), expected.cards, `[${label}] card count for ${raw.slice(0, 40)}`);
+    assert.equal((await page.locator("#ctrl-scenario .pill-btn.active").textContent()).trim(), expected.scenario);
+    assert.equal((await page.locator("#compare-title").textContent()).trim(), expected.compare);
+    assert.equal(await page.evaluate(() => Boolean(window.__xss)), false, `[${label}] stored payload must not execute`);
+    assert.equal(await page.locator("#atlas-grid b, #ctrl-scenario img").count(), 0, `[${label}] stored markup must not be injected`);
+    assert.deepEqual(errors, [], `[${label}] errors for corrupted storage: ${errors.join("; ")}`);
+    await context.close();
+  }
+
+  // Blocked localStorage must not break the page
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(String(err)));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+    });
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    await page.locator('[data-scenario="writing"]').click();
+    await page.locator('.product-card[data-product-id="claude"] [data-toggle-compare]').click();
+    assert.equal(await page.locator(".product-card").count(), 20);
+    assert.equal((await page.locator("#ctrl-scenario .pill-btn.active").textContent()).trim(), "写长文与汇报");
+    assert.deepEqual(errors, [], `[${label}] blocked storage errors: ${errors.join("; ")}`);
+    await context.close();
+  }
+
+  // Valid choices persist across reload
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(baseUrl, { waitUntil: "networkidle" });
+    await page.locator('[data-budget="sota_any"]').click();
+    await page.locator('[data-category="office"]').click();
+    await page.locator("#atlas-search").fill("PPT");
+    await page.locator('.product-card[data-product-id="gamma"] [data-toggle-compare]').click();
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal((await page.locator("#ctrl-budget .pill-btn.active").textContent()).trim(), "不计成本求 SOTA");
+    assert.equal((await page.locator("#ctrl-category .pill-btn.active").textContent()).trim(), "办公自动化 (3)");
+    assert.equal(await page.locator("#atlas-search").inputValue(), "PPT");
+    assert.equal((await page.locator("#compare-title").textContent()).trim(), "并排对比槽（已选 1 / 3）");
+    await context.close();
+  }
+  console.log(`PASS E2E [${label}]: corrupted, hostile and blocked localStorage handled; valid state restored after reload.`);
 }
 
 async function main() {
@@ -186,8 +332,10 @@ async function main() {
   });
 
   try {
-    await runViewportSuite(browser, baseUrl, "desktop", { width: 1280, height: 900 });
+    await runViewportSuite(browser, baseUrl, "desktop", { width: 1440, height: 900 });
+    await runViewportSuite(browser, baseUrl, "desktop-1280", { width: 1280, height: 900 });
     await runViewportSuite(browser, baseUrl, "mobile", { width: 390, height: 844 });
+    await runStorageSuite(browser, baseUrl);
   } finally {
     await browser.close();
     server.close();

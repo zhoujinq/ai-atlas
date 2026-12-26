@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《AI 图鉴》v1.0.0 — AI 工具场景决策与硬核避坑矩阵</title>
+  <title>《AI 图鉴》v1.0.1 — AI 工具场景决策与硬核避坑矩阵</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5d45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' font-weight='700' fill='%23f5f3ef'%3EAI%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -546,8 +546,37 @@
       color: var(--text);
     }
     .search-input:focus {
-      outline: 2px solid var(--accent-soft);
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
       border-color: var(--accent);
+    }
+
+    :focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+    .pill-btn.active:focus-visible,
+    .btn-primary:focus-visible {
+      outline-color: #1d4ed8;
+      box-shadow: 0 0 0 2px #fff;
+    }
+    .table-scroll:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: -48px;
+      z-index: 10;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+    }
+    .skip-link:focus {
+      top: 8px;
     }
     .count-badge {
       font-family: var(--font-mono);
@@ -631,7 +660,15 @@
     }
     .dim-val {
       color: var(--text);
+      overflow-wrap: anywhere;
       word-break: break-word;
+    }
+    .rec-reason, .avoid-reason, .avoid-boundary, .avoid-box,
+    table.compare-table td, table.compare-table th {
+      overflow-wrap: anywhere;
+    }
+    .product-name, .rec-name, .avoid-name {
+      overflow-wrap: anywhere;
     }
     .avoid-box {
       margin-top: auto;
@@ -651,6 +688,8 @@
 
     .empty-state {
       text-align: center;
+      overflow-wrap: anywhere;
+      word-break: break-word;
       padding: 36px 16px;
       color: var(--text-muted);
       background: var(--surface-strong);
@@ -681,6 +720,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#module-decision">跳到主要内容</a>
   <div class="crosslink-bar">
     <div class="container crosslink-inner">
       <div>
@@ -697,7 +737,7 @@
     <div class="container">
       <div class="hero-top">
         <h1>《AI 图鉴》</h1>
-        <span class="version-pill">v1.0.0 · 2026-12 格局</span>
+        <span class="version-pill">v1.0.1 · 2026-12 格局</span>
       </div>
       <p class="hero-sub">
         20 个主流公开 AI 产品 × 6 维场景决策与硬核避坑矩阵。不吹参数、不贩卖焦虑，重点回答两件事：<strong>具体干这件事该选谁</strong>，以及<strong>什么时候千万别用它</strong>。
@@ -712,7 +752,7 @@
 
   <main class="container">
     <!-- Module A -->
-    <section class="section-card" id="module-decision" aria-labelledby="decision-heading">
+    <section class="section-card" id="module-decision" tabindex="-1" aria-labelledby="decision-heading">
       <div class="section-head">
         <div>
           <div class="section-eyebrow">Module A · 10-Second Decision</div>
@@ -773,13 +813,13 @@
       <!-- Comparison Panel -->
       <div class="compare-panel empty" id="compare-panel">
         <div class="compare-head">
-          <h3 class="compare-title" id="compare-title">并排对比槽（已选 0 / 3）</h3>
+          <h3 class="compare-title" id="compare-title" tabindex="-1">并排对比槽（已选 0 / 3）</h3>
           <div class="export-actions">
             <button type="button" class="btn btn-sm" id="btn-clear-compare" style="display:none;">清空对比</button>
           </div>
         </div>
         <p class="compare-hint" id="compare-hint">在下方任意产品卡片点击「+ 对比」，勾选 2–3 个产品即可在此展开 6 维差异对照表。</p>
-        <div class="table-scroll" id="compare-table-wrap" style="display:none;"></div>
+        <div class="table-scroll" id="compare-table-wrap" style="display:none;" tabindex="0" role="region" aria-label="并排对比表，可用左右方向键横向滚动"></div>
       </div>
 
       <!-- Filters -->
@@ -805,7 +845,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>《AI 图鉴》v1.0.0</strong> · 独立建仓、零外部依赖。全部收录均为公开产品信息。
+        <strong>《AI 图鉴》v1.0.1</strong> · 独立建仓、零外部依赖。全部收录均为公开产品信息。
       </div>
       <div>
         看底层模型能力/价格榜 → <a href="https://github.com/zhoujinq/model-cutline" target="_blank" rel="noopener noreferrer">大模型斩杀线</a>（<a href="https://zhoujinq.github.io/model-cutline/" target="_blank" rel="noopener noreferrer">在线榜</a>） ·
@@ -1099,7 +1139,7 @@
           privacyFit: { public_ok: 9, sensitive_local: 4 },
           pitfallScenes: [
             { scene: "local_agent", reason: "纯云端问答搜索引擎，没有任何本机文件读写或命令行编排能力。" },
-            { scene: "coding", reason: "适合查报错文档，但拿来直接写跨文件工程代码缺少仓库上下文与验证闭环。" }
+            { scene: "coding", reason: "适合查报错文档，但拿来直接写跨文件工程代码缺少仓库上下文，也无法验证改动是否正确。" }
           ]
         },
         {
@@ -1206,7 +1246,7 @@
           pricingModel: "一次性免费体验积分 + 月付订阅（去水印、高清导出与无限生成需付费）。",
           workflowIntegration: "中：支持导出 PPTX/PDF 与在线链接分享，但导出后在 PowerPoint 里精修偶有字体走样。",
           privacyControl: "中：纯云端排版渲染，不要把未公开并购或绝密财务明细直接贴进免费账号。",
-          whenNotToUse: "公司要求严格套用官方 VI 母版、每页像素级对齐或放大量动态 Excel 数据图表时别用它，改格式比手做还累。",
+          whenNotToUse: "公司要求严格套用官方 VI 母版、每页都要精确到像素地套版，或放大量动态 Excel 数据图表时别用它，改格式比手做还累。",
           sceneFit: { coding: 1, research: 3, writing: 9, efficiency: 8, multimodal: 6, local_agent: 1 },
           budgetFit: { free_first: 6, paid_main: 8, sota_any: 7 },
           privacyFit: { public_ok: 8, sensitive_local: 3 },
@@ -1242,15 +1282,22 @@
           .replace(/'/g, "&#39;");
       }
 
+      function isScore(value) {
+        return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 10;
+      }
+
       function validateProducts(products) {
         const errors = [];
-        if (!Array.isArray(products) || products.length < 20) {
-          errors.push("产品数量必须不少于 20 个");
+        if (!Array.isArray(products) || products.length !== 20) {
+          errors.push("产品数量必须正好为 20 个");
           return { valid: false, errors };
         }
+        const categoryIds = new Set(CATEGORIES.filter(function (c) { return c.id !== "all"; }).map(function (c) { return c.id; }));
+        const scenarioIds = SCENARIOS.map(function (x) { return x.id; });
         const seen = new Set();
+        const seenNames = new Set();
         for (const p of products) {
-          if (!p || !p.id || !p.name) {
+          if (!p || typeof p !== "object" || !p.id || !p.name) {
             errors.push("存在缺少 id 或 name 的产品项");
             continue;
           }
@@ -1258,6 +1305,53 @@
             errors.push("重复产品 id: " + p.id);
           }
           seen.add(p.id);
+          const nameKey = String(p.name).trim().toLowerCase();
+          if (seenNames.has(nameKey)) {
+            errors.push("重复产品名称: " + p.name);
+          }
+          seenNames.add(nameKey);
+          if (typeof p.vendor !== "string" || p.vendor.trim() === "") {
+            errors.push(p.id + " 缺少厂商 vendor");
+          }
+          if (!categoryIds.has(p.category)) {
+            errors.push(p.id + " 的分类无效: " + p.category);
+          }
+          if (!Array.isArray(p.tags) || p.tags.length === 0 || !p.tags.every(function (t) { return typeof t === "string" && t.trim() !== ""; })) {
+            errors.push(p.id + " 的 tags 必须是非空字符串数组");
+          }
+          const fitChecks = [
+            ["sceneFit", p.sceneFit, scenarioIds],
+            ["budgetFit", p.budgetFit, BUDGETS.map(function (x) { return x.id; })],
+            ["privacyFit", p.privacyFit, PRIVACY_LEVELS.map(function (x) { return x.id; })]
+          ];
+          for (const check of fitChecks) {
+            const fit = check[1];
+            if (!fit || typeof fit !== "object") {
+              errors.push(p.id + " 缺少 " + check[0]);
+              continue;
+            }
+            for (const key of check[2]) {
+              if (!isScore(fit[key])) {
+                errors.push(p.id + " 的 " + check[0] + "." + key + " 必须是 0–10 的数字");
+              }
+            }
+            for (const key of Object.keys(fit)) {
+              if (check[2].indexOf(key) === -1) {
+                errors.push(p.id + " 的 " + check[0] + " 含未知键 " + key);
+              }
+            }
+          }
+          if (p.pitfallScenes != null && !Array.isArray(p.pitfallScenes)) {
+            errors.push(p.id + " 的 pitfallScenes 必须是数组");
+          } else {
+            for (const ps of (p.pitfallScenes || [])) {
+              if (!ps || scenarioIds.indexOf(ps.scene) === -1) {
+                errors.push(p.id + " 的避坑场景无效");
+              } else if (typeof ps.reason !== "string" || ps.reason.trim().length < 8) {
+                errors.push(p.id + " 的避坑理由过短");
+              }
+            }
+          }
           for (const d of DIMENSIONS) {
             const val = p[d.key];
             if (typeof val !== "string" || val.trim().length === 0) {
@@ -1276,10 +1370,79 @@
         return { valid: errors.length === 0, errors };
       }
 
+      const DEFAULT_STATE = {
+        scenario: "coding",
+        budget: "paid_main",
+        privacy: "public_ok",
+        category: "all",
+        query: "",
+        compareIds: []
+      };
+      const STORAGE_KEY = "ai-atlas:v1:state";
+      const MAX_QUERY_LENGTH = 200;
+
+      function hasId(list, id) {
+        return typeof id === "string" && list.some(function (x) { return x.id === id; });
+      }
+
+      function normalizePrefs(prefs) {
+        const src = prefs && typeof prefs === "object" ? prefs : {};
+        return {
+          scenario: hasId(SCENARIOS, src.scenario) ? src.scenario : DEFAULT_STATE.scenario,
+          budget: hasId(BUDGETS, src.budget) ? src.budget : DEFAULT_STATE.budget,
+          privacy: hasId(PRIVACY_LEVELS, src.privacy) ? src.privacy : DEFAULT_STATE.privacy
+        };
+      }
+
+      function sanitizeCompareIds(ids, products) {
+        const list = Array.isArray(products) ? products : PRODUCTS;
+        const known = new Set(list.map(function (p) { return p && p.id; }));
+        const out = [];
+        if (!Array.isArray(ids)) return out;
+        for (const id of ids) {
+          if (typeof id === "string" && known.has(id) && out.indexOf(id) === -1) {
+            out.push(id);
+          }
+          if (out.length >= 3) break;
+        }
+        return out;
+      }
+
+      // Accepts a raw localStorage string (or already-parsed value) and always
+      // returns a complete, valid state. Corrupted or hostile input falls back
+      // field by field to defaults instead of throwing.
+      function sanitizeStoredState(raw, products) {
+        let parsed = raw;
+        if (typeof raw === "string") {
+          try {
+            parsed = JSON.parse(raw);
+          } catch (err) {
+            parsed = null;
+          }
+        }
+        const src = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        const prefs = normalizePrefs(src);
+        const query = typeof src.query === "string" ? src.query.slice(0, MAX_QUERY_LENGTH) : "";
+        return {
+          scenario: prefs.scenario,
+          budget: prefs.budget,
+          privacy: prefs.privacy,
+          category: hasId(CATEGORIES, src.category) ? src.category : DEFAULT_STATE.category,
+          query: query,
+          compareIds: sanitizeCompareIds(src.compareIds, products)
+        };
+      }
+
+      function serializeState(state) {
+        const clean = sanitizeStoredState(state, PRODUCTS);
+        return JSON.stringify(clean);
+      }
+
       function scoreProduct(product, prefs) {
-        const scenario = prefs && prefs.scenario ? prefs.scenario : "coding";
-        const budget = prefs && prefs.budget ? prefs.budget : "paid_main";
-        const privacy = prefs && prefs.privacy ? prefs.privacy : "public_ok";
+        const normalizedPrefs = normalizePrefs(prefs);
+        const scenario = normalizedPrefs.scenario;
+        const budget = normalizedPrefs.budget;
+        const privacy = normalizedPrefs.privacy;
 
         const sceneScore = (product.sceneFit && product.sceneFit[scenario]) || 0;
         const budgetScore = (product.budgetFit && product.budgetFit[budget]) || 0;
@@ -1337,11 +1500,7 @@
 
       function recommendTools(prefs, products) {
         const list = Array.isArray(products) ? products : PRODUCTS;
-        const normalized = {
-          scenario: (prefs && prefs.scenario) || "coding",
-          budget: (prefs && prefs.budget) || "paid_main",
-          privacy: (prefs && prefs.privacy) || "public_ok"
-        };
+        const normalized = normalizePrefs(prefs);
 
         const scored = list.map(function (product) {
           const breakdown = scoreProduct(product, normalized);
@@ -1452,10 +1611,12 @@
       function filterProducts(products, options) {
         const list = Array.isArray(products) ? products : PRODUCTS;
         const category = (options && options.category) || "all";
-        const query = ((options && options.query) || "").trim().toLowerCase();
+        const rawQuery = options && options.query != null ? options.query : "";
+        const query = (typeof rawQuery === "string" ? rawQuery : String(rawQuery)).trim().toLowerCase();
+        const knownCategory = hasId(CATEGORIES, category);
 
         return list.filter(function (p) {
-          if (category !== "all" && p.category !== category) {
+          if (knownCategory && category !== "all" && p.category !== category) {
             return false;
           }
           if (!query) return true;
@@ -1479,7 +1640,8 @@
         const list = Array.isArray(products) ? products : PRODUCTS;
         const map = new Map(list.map(function (p) { return [p.id, p]; }));
         const uniqueIds = [];
-        for (const id of (productIds || [])) {
+        const idList = Array.isArray(productIds) ? productIds : [];
+        for (const id of idList) {
           if (map.has(id) && uniqueIds.indexOf(id) === -1) {
             uniqueIds.push(id);
           }
@@ -1503,7 +1665,7 @@
 
       function exportDecisionMarkdown(state, products) {
         const list = Array.isArray(products) ? products : PRODUCTS;
-        const prefs = (state && state.prefs) || { scenario: "coding", budget: "paid_main", privacy: "public_ok" };
+        const prefs = normalizePrefs(state && state.prefs);
         const rec = (state && state.recommendation) || recommendTools(prefs, list);
         const compare = buildComparison((state && state.compareIds) || [], list);
 
@@ -1545,12 +1707,12 @@
 
         lines.push("");
         lines.push("---");
-        lines.push("*由《AI 图鉴》v1.0.0（https://zhoujinq.github.io/ai-atlas/）离线生成。*");
+        lines.push("*由《AI 图鉴》v1.0.1（https://zhoujinq.github.io/ai-atlas/）离线生成。*");
         return lines.join("\n");
       }
 
       const api = {
-        VERSION: "1.0.0",
+        VERSION: "1.0.1",
         CATEGORIES: CATEGORIES,
         SCENARIOS: SCENARIOS,
         BUDGETS: BUDGETS,
@@ -1563,7 +1725,14 @@
         recommendTools: recommendTools,
         filterProducts: filterProducts,
         buildComparison: buildComparison,
-        exportDecisionMarkdown: exportDecisionMarkdown
+        exportDecisionMarkdown: exportDecisionMarkdown,
+        normalizePrefs: normalizePrefs,
+        sanitizeStoredState: sanitizeStoredState,
+        serializeState: serializeState,
+        sanitizeCompareIds: sanitizeCompareIds,
+        DEFAULT_STATE: DEFAULT_STATE,
+        STORAGE_KEY: STORAGE_KEY,
+        MAX_QUERY_LENGTH: MAX_QUERY_LENGTH
       };
 
       if (typeof module !== "undefined" && module.exports) {
@@ -1582,15 +1751,76 @@
       const Core = window.AIAtlasCore;
       const esc = Core.escapeHtml;
 
+      // localStorage may be unavailable (private mode, blocked site data) or hold
+      // corrupted data; both cases fall back to defaults without throwing.
+      function readStoredState() {
+        let raw = null;
+        try {
+          raw = window.localStorage.getItem(Core.STORAGE_KEY);
+        } catch (err) {
+          raw = null;
+        }
+        return Core.sanitizeStoredState(raw, Core.PRODUCTS);
+      }
+
+      const restored = readStoredState();
       const state = {
-        scenario: "coding",
-        budget: "paid_main",
-        privacy: "public_ok",
-        category: "all",
-        query: "",
-        compareIds: [],
+        scenario: restored.scenario,
+        budget: restored.budget,
+        privacy: restored.privacy,
+        category: restored.category,
+        query: restored.query,
+        compareIds: restored.compareIds.slice(),
         mdOpen: false
       };
+
+      function persistState() {
+        try {
+          window.localStorage.setItem(Core.STORAGE_KEY, Core.serializeState(state));
+        } catch (err) {
+          // Storage full or blocked: the page keeps working with in-memory state.
+        }
+      }
+
+      // Re-rendering replaces buttons, which would drop keyboard focus to <body>.
+      // Remember the focused control by its data attribute and restore it after.
+      const FOCUS_ATTRS = ["data-scenario", "data-budget", "data-privacy", "data-category", "data-toggle-compare"];
+
+      function captureFocus() {
+        const active = document.activeElement;
+        if (!active || active === document.body || !active.getAttribute) return null;
+        for (const attr of FOCUS_ATTRS) {
+          if (active.hasAttribute(attr)) {
+            const value = active.getAttribute(attr);
+            const same = Array.prototype.slice.call(document.querySelectorAll("[" + attr + "]")).filter(function (node) {
+              return node.getAttribute(attr) === value;
+            });
+            return { attr: attr, value: value, index: same.indexOf(active), compare: attr === "data-toggle-compare" };
+          }
+        }
+        return null;
+      }
+
+      function restoreFocus(saved) {
+        if (!saved) return;
+        const same = Array.prototype.slice.call(document.querySelectorAll("[" + saved.attr + "]")).filter(function (node) {
+          return node.getAttribute(saved.attr) === saved.value && node.offsetParent !== null;
+        });
+        const target = same[saved.index] || same[0];
+        if (target) {
+          target.focus({ preventScroll: true });
+          return;
+        }
+        if (saved.compare) {
+          el.compareTitle.focus({ preventScroll: true });
+        }
+      }
+
+      function rerenderWithFocus(fn) {
+        const saved = captureFocus();
+        fn();
+        restoreFocus(saved);
+      }
 
       const el = {
         ctrlScenario: document.getElementById("ctrl-scenario"),
@@ -1672,7 +1902,7 @@
               '<p class="rec-reason">' + esc(item.reason) + "</p>" +
               '<div class="rec-meta-row">' +
                 "<span>" + esc(p.vendor) + " · " + esc(getCategoryLabel(p.category)) + "</span>" +
-                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '">' +
+                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '" aria-pressed="' + (isCompared ? "true" : "false") + '">' +
                   (isCompared ? "✓ 已在对比" : "+ 加入对比") +
                 "</button>" +
               "</div>" +
@@ -1768,7 +1998,7 @@
                   '<h3 class="product-name">' + esc(p.name) + "</h3>" +
                   '<div class="product-vendor"><span class="cat-tag">' + esc(getCategoryLabel(p.category)) + "</span>" + esc(p.vendor) + "</div>" +
                 "</div>" +
-                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '">' +
+                '<button type="button" class="btn btn-sm btn-compare' + (isCompared ? " selected" : "") + '" data-toggle-compare="' + esc(p.id) + '" aria-pressed="' + (isCompared ? "true" : "false") + '">' +
                   (isCompared ? "✓ 已选对比" : "+ 对比") +
                 "</button>" +
               "</div>" +
@@ -1818,9 +2048,12 @@
           state.compareIds.push(productId);
           setStatus("");
         }
-        renderDecision();
-        renderCompare();
-        renderAtlas();
+        persistState();
+        rerenderWithFocus(function () {
+          renderDecision();
+          renderCompare();
+          renderAtlas();
+        });
       }
 
       function renderAll() {
@@ -1837,37 +2070,58 @@
       el.ctrlScenario.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-scenario]");
         if (!btn) return;
-        state.scenario = btn.getAttribute("data-scenario");
-        renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
-        renderDecision();
+        const next = btn.getAttribute("data-scenario");
+        if (!Core.SCENARIOS.some(function (x) { return x.id === next; })) return;
+        state.scenario = next;
+        persistState();
+        rerenderWithFocus(function () {
+          renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
+          renderDecision();
+        });
       });
 
       el.ctrlBudget.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-budget]");
         if (!btn) return;
-        state.budget = btn.getAttribute("data-budget");
-        renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
-        renderDecision();
+        const next = btn.getAttribute("data-budget");
+        if (!Core.BUDGETS.some(function (x) { return x.id === next; })) return;
+        state.budget = next;
+        persistState();
+        rerenderWithFocus(function () {
+          renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
+          renderDecision();
+        });
       });
 
       el.ctrlPrivacy.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-privacy]");
         if (!btn) return;
-        state.privacy = btn.getAttribute("data-privacy");
-        renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
-        renderDecision();
+        const next = btn.getAttribute("data-privacy");
+        if (!Core.PRIVACY_LEVELS.some(function (x) { return x.id === next; })) return;
+        state.privacy = next;
+        persistState();
+        rerenderWithFocus(function () {
+          renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
+          renderDecision();
+        });
       });
 
       el.ctrlCategory.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-category]");
         if (!btn) return;
-        state.category = btn.getAttribute("data-category");
-        renderCategoryPills();
-        renderAtlas();
+        const next = btn.getAttribute("data-category");
+        if (!Core.CATEGORIES.some(function (x) { return x.id === next; })) return;
+        state.category = next;
+        persistState();
+        rerenderWithFocus(function () {
+          renderCategoryPills();
+          renderAtlas();
+        });
       });
 
       el.searchInput.addEventListener("input", function (e) {
-        state.query = e.target.value;
+        state.query = String(e.target.value || "").slice(0, Core.MAX_QUERY_LENGTH);
+        persistState();
         renderAtlas();
       });
 
@@ -1875,6 +2129,7 @@
         state.category = "all";
         state.query = "";
         el.searchInput.value = "";
+        persistState();
         renderCategoryPills();
         renderAtlas();
       });
@@ -1888,9 +2143,11 @@
       el.btnClearCompare.addEventListener("click", function () {
         state.compareIds = [];
         setStatus("");
+        persistState();
         renderDecision();
         renderCompare();
         renderAtlas();
+        el.compareTitle.focus({ preventScroll: true });
       });
 
       el.btnToggleMd.addEventListener("click", function () {
@@ -1933,6 +2190,8 @@
         setStatus("已触发下载 ai-atlas-decision-" + state.scenario + ".md。");
       });
 
+      el.searchInput.value = state.query;
+      el.searchInput.setAttribute("maxlength", String(Core.MAX_QUERY_LENGTH));
       renderAll();
     })();
   </script>
