@@ -138,11 +138,44 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
   const xssTriggered = await page.evaluate(() => Boolean(window.__xss));
   assert.equal(xssTriggered, false, `[${label}] XSS payload must never execute`);
 
+  // Multi-word search & category-aware empty state
+  await page.locator("#atlas-search").fill("本地 代码");
+  assert.ok((await page.locator(".product-card").count()) >= 2, `[${label}] Multi-word query '本地 代码' should match multiple cards`);
+
+  await page.locator('[data-category="multimodal"]').click();
+  await page.locator("#atlas-search").fill("Cursor");
+  assert.equal(await page.locator(".product-card").count(), 0);
+  const emptyMsg = await page.locator(".empty-state").textContent();
+  assert.ok(emptyMsg.includes("多模态创作"), `[${label}] Empty state should mention active category`);
+
   await page.locator("#btn-reset-filters").click();
   assert.equal(await page.locator(".product-card").count(), 20, `[${label}] Reset should restore all 20 cards`);
 
   // 4. Side-by-side comparison (2-3 products, cap at 3)
   await page.locator('.product-card[data-product-id="claude"] [data-toggle-compare]').click();
+  // Adding a 2nd item via keyboard from #atlas-grid must keep focus in #atlas-grid (not jump to compare table)
+  const secondCardBtn = page.locator('.product-card[data-product-id="chatgpt"] [data-toggle-compare]');
+  await secondCardBtn.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => {
+      const a = document.activeElement;
+      return Boolean(a.closest("#atlas-grid")) && a.getAttribute("data-toggle-compare") === "chatgpt";
+    }),
+    true,
+    `[${label}] Adding 2nd compare item from #atlas-grid must keep focus on that card button`
+  );
+
+  // Removing an item via keyboard from #compare-table-wrap must keep focus inside #compare-panel
+  await page.locator('#compare-table-wrap [data-toggle-compare="chatgpt"]').focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => Boolean(document.activeElement.closest("#compare-panel"))),
+    true,
+    `[${label}] Removing compare item from table must keep focus inside #compare-panel`
+  );
+
+  // Continue building 3-product comparison
   await page.locator('.product-card[data-product-id="cursor"] [data-toggle-compare]').click();
   await page.locator('.product-card[data-product-id="claude-code"] [data-toggle-compare]').click();
   assert.equal(await page.locator(".compare-table tbody tr").count(), 6, `[${label}] Comparison table should have 6 rows`);

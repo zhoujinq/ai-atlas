@@ -311,6 +311,84 @@ test("17. Version strings agree across package.json, page title, hero pill, foot
   assert.ok(Core.exportDecisionMarkdown({}).includes("《AI 图鉴》v" + Core.VERSION));
 });
 
+test("18. recommendTools is input-order-independent for both top and avoid across all 36 combos", () => {
+  const reversed = Core.PRODUCTS.slice().reverse();
+  for (const sc of Core.SCENARIOS) {
+    for (const bg of Core.BUDGETS) {
+      for (const pr of Core.PRIVACY_LEVELS) {
+        const prefs = { scenario: sc.id, budget: bg.id, privacy: pr.id };
+        const a = Core.recommendTools(prefs, Core.PRODUCTS);
+        const b = Core.recommendTools(prefs, reversed);
+        assert.deepEqual(
+          a.top.map((t) => t.product.id),
+          b.top.map((t) => t.product.id),
+          "Top order changed for " + sc.id + "/" + bg.id + "/" + pr.id
+        );
+        assert.deepEqual(
+          a.avoid.map((x) => x.product.id),
+          b.avoid.map((x) => x.product.id),
+          "Avoid order changed for " + sc.id + "/" + bg.id + "/" + pr.id
+        );
+      }
+    }
+  }
+});
+
+test("19. filterProducts supports multi-word whitespace-separated queries regardless of token order", () => {
+  const forward = Core.filterProducts(Core.PRODUCTS, { category: "all", query: "本地 代码" });
+  const backward = Core.filterProducts(Core.PRODUCTS, { category: "all", query: "代码 本地" });
+  assert.ok(forward.length >= 2, "Expected multi-word query '本地 代码' to match multiple tools, got " + forward.length);
+  assert.deepEqual(
+    forward.map((p) => p.id),
+    backward.map((p) => p.id),
+    "Token order must not change matched products"
+  );
+  const cad = Core.filterProducts(Core.PRODUCTS, { category: "all", query: "CAD 尺寸" });
+  assert.deepEqual(Array.from(cad, (p) => p.id), ["midjourney"]);
+});
+
+test("20. validateProducts rejects bad id/name/dup pitfalls cleanly and exportDecisionMarkdown sanitizes table cells", () => {
+  const clone = () => Core.PRODUCTS.map((p) => JSON.parse(JSON.stringify(p)));
+
+  let bad = clone();
+  bad[0].id = "   ";
+  assert.equal(Core.validateProducts(bad).valid, false, "Whitespace-only id must be rejected");
+
+  bad = clone();
+  bad[0].name = "   ";
+  assert.equal(Core.validateProducts(bad).valid, false, "Whitespace-only name must be rejected");
+
+  bad = clone();
+  bad[0].id = 12345;
+  assert.equal(Core.validateProducts(bad).valid, false, "Non-string id must be rejected");
+
+  bad = clone();
+  bad[0].pitfallScenes = [
+    { scene: "coding", reason: "第一条足够长的避坑理由说明" },
+    { scene: "coding", reason: "第二条重复场景的避坑理由说明" }
+  ];
+  assert.equal(Core.validateProducts(bad).valid, false, "Duplicate pitfall scene must be rejected");
+
+  bad = clone();
+  delete bad[0].sceneFit.coding;
+  const missingSceneErrors = Core.validateProducts(bad).errors.filter((e) => e.includes("coding"));
+  assert.equal(missingSceneErrors.length, 1, "Missing sceneFit key should be reported once, got: " + missingSceneErrors.join("; "));
+
+  const custom = clone();
+  custom[0].name = "Alpha | Beta\nLine2";
+  custom[0].primaryScene = "Line1\nLine2 | Pipe";
+  const md = Core.exportDecisionMarkdown(
+    { prefs: { scenario: "coding", budget: "paid_main", privacy: "public_ok" }, compareIds: [custom[0].id, custom[1].id] },
+    custom
+  );
+  const section = md.split("## 并排对比")[1];
+  assert.ok(section, "Expected comparison section in Markdown");
+  const tableLines = section.split("\n").filter((l) => l.startsWith("|"));
+  assert.equal(tableLines.length, 8, "Comparison table must have 1 header + 1 separator + 6 dimension rows");
+  assert.ok(tableLines[0].includes("Alpha \\| Beta Line2"), "Header must escape pipe and flatten newline: " + tableLines[0]);
+  assert.ok(tableLines[2].includes("Line1 Line2 \\| Pipe"), "Cell must escape pipe and flatten newline: " + tableLines[2]);
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

@@ -1297,8 +1297,8 @@
         const seen = new Set();
         const seenNames = new Set();
         for (const p of products) {
-          if (!p || typeof p !== "object" || !p.id || !p.name) {
-            errors.push("存在缺少 id 或 name 的产品项");
+          if (!p || typeof p !== "object" || typeof p.id !== "string" || p.id.trim() === "" || typeof p.name !== "string" || p.name.trim() === "") {
+            errors.push("存在缺少有效字符串 id 或 name 的产品项");
             continue;
           }
           if (seen.has(p.id)) {
@@ -1344,11 +1344,18 @@
           if (p.pitfallScenes != null && !Array.isArray(p.pitfallScenes)) {
             errors.push(p.id + " 的 pitfallScenes 必须是数组");
           } else {
+            const seenPitfalls = new Set();
             for (const ps of (p.pitfallScenes || [])) {
               if (!ps || scenarioIds.indexOf(ps.scene) === -1) {
                 errors.push(p.id + " 的避坑场景无效");
-              } else if (typeof ps.reason !== "string" || ps.reason.trim().length < 8) {
-                errors.push(p.id + " 的避坑理由过短");
+              } else {
+                if (seenPitfalls.has(ps.scene)) {
+                  errors.push(p.id + " 存在重复的避坑场景 " + ps.scene);
+                }
+                seenPitfalls.add(ps.scene);
+                if (typeof ps.reason !== "string" || ps.reason.trim().length < 8) {
+                  errors.push(p.id + " 的避坑理由过短");
+                }
               }
             }
           }
@@ -1360,11 +1367,6 @@
           }
           if (typeof p.whenNotToUse !== "string" || p.whenNotToUse.trim().length < 15) {
             errors.push(p.id + " 的「什么时候别用」不足 15 字");
-          }
-          for (const sc of SCENARIOS) {
-            if (!p.sceneFit || typeof p.sceneFit[sc.id] !== "number") {
-              errors.push(p.id + " 缺少场景分 " + sc.id);
-            }
           }
         }
         return { valid: errors.length === 0, errors };
@@ -1530,19 +1532,29 @@
         const avoid = [];
         const avoidIds = new Set();
 
+        const directPitfalls = [];
         for (const item of list) {
           if (topIds.has(item.id) || avoidIds.has(item.id)) continue;
           const match = (item.pitfallScenes || []).find(function (ps) {
             return ps.scene === normalized.scenario;
           });
           if (match) {
-            avoid.push({
-              product: item,
-              pitfallReason: match.reason,
-              tag: "场景典型踩坑"
-            });
-            avoidIds.add(item.id);
+            directPitfalls.push({ product: item, pitfallReason: match.reason });
           }
+        }
+        directPitfalls.sort(function (a, b) {
+          const fa = (a.product.sceneFit && a.product.sceneFit[normalized.scenario]) || 0;
+          const fb = (b.product.sceneFit && b.product.sceneFit[normalized.scenario]) || 0;
+          if (fb !== fa) return fb - fa;
+          return a.product.id.localeCompare(b.product.id);
+        });
+        for (const hit of directPitfalls) {
+          avoid.push({
+            product: hit.product,
+            pitfallReason: hit.pitfallReason,
+            tag: "场景典型踩坑"
+          });
+          avoidIds.add(hit.product.id);
           if (avoid.length >= 2) break;
         }
 
@@ -1553,7 +1565,10 @@
               const pa = (a.privacyFit && a.privacyFit.sensitive_local) || 0;
               const pb = (b.privacyFit && b.privacyFit.sensitive_local) || 0;
               if (pa !== pb) return pa - pb;
-              return ((b.sceneFit && b.sceneFit[normalized.scenario]) || 0) - ((a.sceneFit && a.sceneFit[normalized.scenario]) || 0);
+              const sb = (b.sceneFit && b.sceneFit[normalized.scenario]) || 0;
+              const sa = (a.sceneFit && a.sceneFit[normalized.scenario]) || 0;
+              if (sb !== sa) return sb - sa;
+              return a.id.localeCompare(b.id);
             });
           if (privacyRisk.length > 0) {
             const p = privacyRisk[0];
@@ -1613,13 +1628,14 @@
         const category = (options && options.category) || "all";
         const rawQuery = options && options.query != null ? options.query : "";
         const query = (typeof rawQuery === "string" ? rawQuery : String(rawQuery)).trim().toLowerCase();
+        const tokens = query ? query.split(/\s+/) : [];
         const knownCategory = hasId(CATEGORIES, category);
 
         return list.filter(function (p) {
           if (knownCategory && category !== "all" && p.category !== category) {
             return false;
           }
-          if (!query) return true;
+          if (tokens.length === 0) return true;
           const haystack = [
             p.name,
             p.vendor,
@@ -1632,7 +1648,7 @@
             p.privacyControl,
             p.whenNotToUse
           ].join(" ").toLowerCase();
-          return haystack.indexOf(query) !== -1;
+          return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
         });
       }
 
@@ -1693,15 +1709,19 @@
           lines.push("  - 硬核边界：" + item.product.whenNotToUse);
         });
 
+        function mdCell(value) {
+          return String(value == null ? "" : value).replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
+        }
+
         if (compare.items.length >= 2) {
           lines.push("");
-          lines.push("## 并排对比（" + compare.items.map(function (p) { return p.name; }).join(" vs ") + "）");
+          lines.push("## 并排对比（" + compare.items.map(function (p) { return mdCell(p.name); }).join(" vs ") + "）");
           lines.push("");
-          lines.push("| 评估维度 | " + compare.items.map(function (p) { return p.name; }).join(" | ") + " |");
+          lines.push("| 评估维度 | " + compare.items.map(function (p) { return mdCell(p.name); }).join(" | ") + " |");
           lines.push("| --- | " + compare.items.map(function () { return "---"; }).join(" | ") + " |");
           compare.rows.forEach(function (row) {
-            const cells = row.values.map(function (v) { return String(v).replace(/\|/g, "\\|"); });
-            lines.push("| " + row.label + " | " + cells.join(" | ") + " |");
+            const cells = row.values.map(mdCell);
+            lines.push("| " + mdCell(row.label) + " | " + cells.join(" | ") + " |");
           });
         }
 
@@ -1785,6 +1805,14 @@
       // Re-rendering replaces buttons, which would drop keyboard focus to <body>.
       // Remember the focused control by its data attribute and restore it after.
       const FOCUS_ATTRS = ["data-scenario", "data-budget", "data-privacy", "data-category", "data-toggle-compare"];
+      const FOCUS_SCOPES = ["#decision-top-list", "#compare-table-wrap", "#atlas-grid"];
+
+      function findFocusScope(node) {
+        for (const sel of FOCUS_SCOPES) {
+          if (node.closest && node.closest(sel)) return sel;
+        }
+        return null;
+      }
 
       function captureFocus() {
         const active = document.activeElement;
@@ -1792,10 +1820,20 @@
         for (const attr of FOCUS_ATTRS) {
           if (active.hasAttribute(attr)) {
             const value = active.getAttribute(attr);
-            const same = Array.prototype.slice.call(document.querySelectorAll("[" + attr + "]")).filter(function (node) {
-              return node.getAttribute(attr) === value;
-            });
-            return { attr: attr, value: value, index: same.indexOf(active), compare: attr === "data-toggle-compare" };
+            const scope = findFocusScope(active);
+            const rootNode = scope ? document.querySelector(scope) : document;
+            const same = rootNode
+              ? Array.prototype.slice.call(rootNode.querySelectorAll("[" + attr + "]")).filter(function (node) {
+                  return node.getAttribute(attr) === value;
+                })
+              : [];
+            return {
+              attr: attr,
+              value: value,
+              scope: scope,
+              index: same.indexOf(active),
+              compare: attr === "data-toggle-compare"
+            };
           }
         }
         return null;
@@ -1803,13 +1841,25 @@
 
       function restoreFocus(saved) {
         if (!saved) return;
-        const same = Array.prototype.slice.call(document.querySelectorAll("[" + saved.attr + "]")).filter(function (node) {
-          return node.getAttribute(saved.attr) === saved.value && node.offsetParent !== null;
-        });
-        const target = same[saved.index] || same[0];
-        if (target) {
-          target.focus({ preventScroll: true });
-          return;
+        const rootNode = saved.scope ? document.querySelector(saved.scope) : document;
+        if (rootNode) {
+          const same = Array.prototype.slice.call(rootNode.querySelectorAll("[" + saved.attr + "]")).filter(function (node) {
+            return node.getAttribute(saved.attr) === saved.value && node.offsetParent !== null;
+          });
+          const target = same[saved.index] || same[0];
+          if (target) {
+            target.focus({ preventScroll: true });
+            return;
+          }
+          if (saved.scope === "#compare-table-wrap") {
+            const remaining = Array.prototype.slice.call(rootNode.querySelectorAll("[data-toggle-compare]")).filter(function (node) {
+              return node.offsetParent !== null;
+            });
+            if (remaining[0]) {
+              remaining[0].focus({ preventScroll: true });
+              return;
+            }
+          }
         }
         if (saved.compare) {
           el.compareTitle.focus({ preventScroll: true });
@@ -1982,9 +2032,12 @@
         el.atlasCount.textContent = "显示 " + filtered.length + " / " + Core.PRODUCTS.length + " 个产品";
 
         if (filtered.length === 0) {
+          const scopeText = state.category !== "all"
+            ? "在「" + esc(getCategoryLabel(state.category)) + "」分类下没有找到匹配「" + esc(state.query) + "」的产品，试试切换分类或点击「重置筛选」。"
+            : "没有找到匹配「" + esc(state.query) + "」的产品，试试换个关键词或点击「重置筛选」。";
           el.atlasGrid.innerHTML =
             '<div class="empty-state" style="grid-column: 1 / -1;">' +
-              "没有找到匹配「" + esc(state.query) + "」的产品，试试换个关键词或点击「重置筛选」。" +
+              scopeText +
             "</div>";
           return;
         }
@@ -2036,6 +2089,7 @@
       }
 
       function toggleCompare(productId) {
+        if (!Core.PRODUCTS.some(function (p) { return p.id === productId; })) return;
         const idx = state.compareIds.indexOf(productId);
         if (idx !== -1) {
           state.compareIds.splice(idx, 1);
