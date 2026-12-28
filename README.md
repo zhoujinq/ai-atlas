@@ -1,4 +1,4 @@
-# 《AI 图鉴》（ai-atlas）`v1.0.0`
+# 《AI 图鉴》（ai-atlas）`v1.0.1`
 
 面向 2026 真实 AI 工具格局的**场景决策与硬核避坑矩阵**——零外部依赖、纯离线可用的暖纸风单页工作台。
 
@@ -33,7 +33,7 @@ npx serve .
 
 ```bash
 npm test          # 单元测试（加载 <script id="core-logic"> 验证数据、打分、避坑、对比、导出、XSS、零 CDN 与隐私扫描）
-npm run test:e2e  # 双端无头 Chrome E2E（桌面 1280×900 + 移动 390×844）
+npm run test:e2e  # 无头 Chrome E2E（桌面 1440×900、1280×900 + 移动 390×844 + localStorage 容错）
 npm run test:all  # 一次性跑完全部验收
 ```
 

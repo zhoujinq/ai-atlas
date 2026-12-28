@@ -1,6 +1,6 @@
 {
   "name": "ai-atlas",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "type": "module",
   "description": "《AI 图鉴》——面向 2026 的 AI 工具场景决策与硬核避坑矩阵（零外部依赖单页工作台）",
