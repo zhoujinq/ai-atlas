@@ -389,6 +389,36 @@ test("20. validateProducts rejects bad id/name/dup pitfalls cleanly and exportDe
   assert.ok(tableLines[2].includes("Line1 Line2 \\| Pipe"), "Cell must escape pipe and flatten newline: " + tableLines[2]);
 });
 
+test("21. filterProducts matches the category label shown on each product card", () => {
+  for (const cat of Core.CATEGORIES) {
+    if (cat.id === "all") continue;
+    const members = Core.PRODUCTS.filter((p) => p.category === cat.id);
+    const hits = new Set(Array.from(Core.filterProducts(Core.PRODUCTS, { category: "all", query: cat.label }), (p) => p.id));
+    for (const p of members) {
+      assert.ok(hits.has(p.id), p.id + " should match its visible category label " + cat.label);
+    }
+  }
+  const coding = Array.from(Core.filterProducts(Core.PRODUCTS, { query: "编程" }), (p) => p.category);
+  assert.equal(coding.filter((c) => c === "coding").length, 5, "Searching 编程 should find the 5 coding tools");
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { category: "office", query: "办公自动化" }).length, 3);
+  assert.equal(Core.filterProducts(Core.PRODUCTS, { category: "multimodal", query: "办公自动化" }).length, 0);
+  const odd = [{ ...Core.PRODUCTS[0], category: undefined, name: "Odd" }];
+  assert.equal(Core.filterProducts(odd, { query: "undefined" }).length, 0, "A missing category must not become the text 'undefined'");
+});
+
+test("22. Every example keyword advertised beside the search box matches at least one product", () => {
+  const desc = html.match(/按任意关键词（包括避坑词如([^）]+)）检索/);
+  assert.ok(desc, "Search description with example keywords must exist");
+  const quoted = Array.from(desc[1].matchAll(/「([^」]+)」/g), (m) => m[1]);
+  const placeholder = html.match(/placeholder="[^"]*（如：([^）]+)）/);
+  assert.ok(placeholder, "Search placeholder with example keywords must exist");
+  const examples = quoted.concat(placeholder[1].split("、"));
+  assert.ok(quoted.length >= 3 && examples.length >= 7, "Expected several example keywords, got " + examples.join(","));
+  for (const word of examples) {
+    assert.ok(Core.filterProducts(Core.PRODUCTS, { category: "all", query: word }).length > 0, "Advertised example keyword 「" + word + "」 matches no product");
+  }
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

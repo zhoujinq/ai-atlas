@@ -184,6 +184,24 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
   // Attempt 4th product -> capped at 3
   await page.locator('.product-card[data-product-id="gemini"] [data-toggle-compare]').click();
   assert.equal(await page.locator(".compare-table thead th").count(), 4, `[${label}] Must cap comparison at 3 products`);
+  // The cap warning must be visible where the 4th item was clicked, not only in the off-screen export bar
+  const limitNotice = page.locator('.product-card[data-product-id="gemini"] .compare-limit-notice');
+  assert.equal(await limitNotice.count(), 1, `[${label}] Compare cap warning should appear on the clicked card`);
+  assert.ok((await limitNotice.textContent()).includes("最多同时对比 3 个产品"), `[${label}] Compare cap warning text missing`);
+  assert.ok((await page.locator("#export-status").textContent()).includes("最多同时对比 3 个产品"), `[${label}] Compare cap warning should still be announced`);
+  const limitVisible = await limitNotice.evaluate((n) => {
+    const r = n.getBoundingClientRect();
+    return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+  });
+  assert.equal(limitVisible, true, `[${label}] Compare cap warning must be inside the viewport`);
+  await page.locator('.product-card[data-product-id="grok"] [data-toggle-compare]').click();
+  assert.equal(await page.locator(".compare-limit-notice").count(), 1, `[${label}] Only one compare cap warning should exist`);
+  assert.equal(await page.locator('.product-card[data-product-id="grok"] .compare-limit-notice').count(), 1);
+  const recLimitBtn = page.locator('#decision-top-list [data-toggle-compare][aria-pressed="false"]').first();
+  await recLimitBtn.click();
+  assert.equal(await page.locator("#decision-top-list .compare-limit-notice").count(), 1, `[${label}] Compare cap warning should also appear on a recommendation card`);
+  assert.equal(await page.locator(".compare-limit-notice").count(), 1);
+  await checkNoOverflow("with-compare-limit-notice");
   await checkNoOverflow("with-compare-table");
 
   // 5. Markdown export
@@ -197,6 +215,7 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
   // Clear comparison
   await page.locator("#btn-clear-compare").click();
   assert.equal(await page.locator(".compare-table").count(), 0);
+  assert.equal(await page.locator(".compare-limit-notice").count(), 0, `[${label}] Compare cap warning must clear after the selection changes`);
 
   // 6. Keyboard focus survives re-rendering of pills and compare buttons
   await page.locator('[data-scenario="writing"]').focus();

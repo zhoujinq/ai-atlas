@@ -432,6 +432,19 @@
       font-weight: 600;
       min-height: 18px;
     }
+    .compare-limit-notice {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--warn-text);
+      background: var(--warn-soft);
+      border-radius: var(--radius-sm);
+      overflow-wrap: anywhere;
+    }
+    .product-card .compare-limit-notice {
+      margin: 0;
+    }
     .md-preview-wrap {
       margin-top: 14px;
       display: none;
@@ -806,7 +819,7 @@
         <div>
           <div class="section-eyebrow">Module B · 20 Products × 6 Dimensions</div>
           <h2 class="section-title" id="atlas-heading">全量 20 产品 6 维图鉴与并排对比</h2>
-          <p class="section-desc">支持按分类过滤、按任意关键词（包括避坑词如「本地」「隐私」「幻觉」「前端」）检索，并勾选 2–3 个产品并排对比。</p>
+          <p class="section-desc">支持按分类过滤、按任意关键词（包括避坑词如「本地」「涉密」「幻觉」「前端」）检索，并勾选 2–3 个产品并排对比。</p>
         </div>
       </div>
 
@@ -1640,6 +1653,7 @@
             p.name,
             p.vendor,
             p.category,
+            p.category ? findLabel(CATEGORIES, p.category) : "",
             (p.tags || []).join(" "),
             p.primaryScene,
             p.learningCurve,
@@ -2088,7 +2102,26 @@
         el.exportStatus.textContent = msg;
       }
 
-      function toggleCompare(productId) {
+      // The export status bar usually sits off-screen when the grid is in use,
+      // so also show the limit next to the button that was clicked.
+      function showCompareLimit(sourceBtn) {
+        const msg = "最多同时对比 3 个产品，请先移除 1 个再添加。";
+        setStatus(msg);
+        Array.prototype.forEach.call(document.querySelectorAll(".compare-limit-notice"), function (node) {
+          node.remove();
+        });
+        const card = sourceBtn && sourceBtn.closest ? sourceBtn.closest(".product-card, .rec-card") : null;
+        if (!card) return;
+        const note = document.createElement("p");
+        note.className = "compare-limit-notice";
+        note.textContent = msg;
+        const head = card.querySelector(".product-head");
+        if (head) head.insertAdjacentElement("afterend", note);
+        else card.appendChild(note);
+        note.scrollIntoView({ block: "nearest" });
+      }
+
+      function toggleCompare(productId, sourceBtn) {
         if (!Core.PRODUCTS.some(function (p) { return p.id === productId; })) return;
         const idx = state.compareIds.indexOf(productId);
         if (idx !== -1) {
@@ -2096,7 +2129,7 @@
           setStatus("");
         } else {
           if (state.compareIds.length >= 3) {
-            setStatus("最多同时对比 3 个产品，请先移除 1 个再添加。");
+            showCompareLimit(sourceBtn);
             return;
           }
           state.compareIds.push(productId);
@@ -2191,7 +2224,7 @@
       document.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-toggle-compare]");
         if (!btn) return;
-        toggleCompare(btn.getAttribute("data-toggle-compare"));
+        toggleCompare(btn.getAttribute("data-toggle-compare"), btn);
       });
 
       el.btnClearCompare.addEventListener("click", function () {
