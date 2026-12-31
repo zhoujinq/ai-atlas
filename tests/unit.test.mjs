@@ -490,6 +490,53 @@ test("24. Compact search does not widen edge separators or join neighbouring tag
   assert.equal(ids("er").includes("notebooklm"), false);
 });
 
+test("25. Documentation versions match package.json and the current release has a changelog entry", () => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
+
+  const displayed = (text, re, label) => {
+    const match = text.match(re);
+    assert.ok(match, label + " must display a version");
+    return [label, match[1]];
+  };
+  const readmeHistory = readme.split(/^## 版本记录\s*$/m)[1];
+  assert.ok(readmeHistory, "README must contain a 版本记录 section");
+  const history = readmeHistory.split(/^## /m)[0];
+
+  const checks = [
+    ["Core.VERSION", Core.VERSION],
+    displayed(html, /<title>《AI 图鉴》v([^\s<]+)/, "page title"),
+    displayed(html, /class="version-pill">v([^<\s·]+)/, "page version pill"),
+    displayed(html, /<strong>《AI 图鉴》v([^<]+)<\/strong>/, "page footer"),
+    displayed(Core.exportDecisionMarkdown({}), /由《AI 图鉴》v([^（\s]+)（/, "Markdown export"),
+    displayed(readme.split(/\r?\n/)[0], /v(\d+\.\d+\.\d+)/, "README title")
+  ];
+  for (const m of html.matchAll(/《AI 图鉴》v(\d+\.\d+\.\d+)/g)) checks.push(["index.html", m[1]]);
+  for (const m of history.matchAll(/^#{2,3} \[?v?(\d+\.\d+\.\d+)/gm)) {
+    checks.push(["README 版本记录", m[1]]);
+    break;
+  }
+
+  const sections = changelog.split(/^(?=## )/m).filter((s) => s.startsWith("## "));
+  const releases = sections.filter((s) => !/^## \[?Unreleased\]?\s*$/i.test(s.split("\n")[0]));
+  assert.ok(releases.length > 0, "CHANGELOG must contain a release entry");
+  const heading = /^## \[?v?(\d+\.\d+\.\d+)\]?(?:\s|$)/;
+  checks.push(displayed(releases[0].split("\n")[0], heading, "CHANGELOG latest entry"));
+
+  const mismatches = checks.filter(([, actual]) => actual !== version)
+    .map(([label, actual]) => label + ": " + actual);
+  assert.deepEqual(mismatches, [], "Displayed versions must match package.json " + version);
+
+  const current = releases.filter((s) => {
+    const m = s.split("\n")[0].match(heading);
+    return m && m[1] === version;
+  });
+  assert.equal(current.length, 1, "CHANGELOG must contain exactly one entry for " + version);
+  assert.match(current[0], /^[-*] \S/m, "CHANGELOG entry for " + version + " must list at least one change");
+});
+
 let passed = 0;
 for (const t of tests) {
   try {
