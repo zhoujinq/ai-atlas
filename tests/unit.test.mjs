@@ -451,6 +451,45 @@ test("23. Search matches full-width, compact and punctuation-separated spellings
   assert.equal(ids("nonexistent-xyz-999").length, 0);
 });
 
+test("24. Compact search does not widen edge separators or join neighbouring tags", () => {
+  const ids = (query, category = "all") => Array.from(Core.filterProducts(Core.PRODUCTS, { category, query }), (p) => p.id).sort();
+
+  // A hyphen, underscore or slash at the start or end of a keyword is not a connector between words.
+  // Dropping it must not turn the query into a one-letter substring that matches everything.
+  for (const q of ["-a", "a-", "_e", "/e", "/a", "a/", "_a", "－a", "＿a", "／e", "-cursor", "cursor-", "/cursor", "_cursor", "cursor_"]) {
+    assert.ok(ids(q).length <= 2, q + " should stay a narrow literal match, got " + ids(q).length + " products");
+  }
+  assert.deepEqual(ids("-a"), []);
+  assert.deepEqual(ids("a-"), []);
+  assert.deepEqual(ids("_e"), []);
+  assert.deepEqual(ids("/a"), []);
+  assert.deepEqual(ids("－a"), []);
+  assert.deepEqual(ids("/e"), ["chatgpt"]);
+  assert.deepEqual(ids("a/"), ["deepseek"]);
+  assert.deepEqual(ids("_a"), ["claude-code", "codex-cli"]);
+  assert.deepEqual(ids("-cursor"), []);
+  assert.deepEqual(ids("cursor-"), []);
+
+  // Lone separators keep their literal matches.
+  assert.equal(ids("-").length, 0);
+  assert.equal(ids("_").length, 2);
+  assert.equal(ids("/").length, 18);
+  assert.equal(ids("、").length, 19);
+
+  // Neighbouring tags are separate fields: "深度研究" + "生图" must not spell "研究生",
+  // and "写作" + "代码审阅" must not spell "写作代码".
+  assert.equal(ids("研究生").includes("chatgpt"), false, "研究生 must not match ChatGPT through adjacent tags");
+  assert.equal(ids("写作代码").includes("claude"), false, "写作代码 must not match Claude through adjacent tags");
+  assert.deepEqual(ids("研究生"), []);
+  assert.deepEqual(ids("写作代码"), []);
+  assert.ok(ids("深度研究").includes("chatgpt"));
+  assert.ok(ids("写作").includes("claude"));
+
+  // Product fields still do not join across their boundary.
+  assert.equal(ids("ic").includes("codex-cli"), false);
+  assert.equal(ids("er").includes("notebooklm"), false);
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

@@ -1647,8 +1647,23 @@
       }
 
       // "VS Code" / "Claude Code" are often typed as "vscode" / "claude-code".
+      // Spaces are always ignorable. Hyphens, underscores and slashes are only
+      // ignorable when they join two pieces of text, so a query that starts or
+      // ends with one of them ("-a", "cursor-") is not widened by dropping it.
       function compactSearchText(value) {
-        return value.replace(/[\s\-_/]+/g, "");
+        return value
+          .replace(/\s+/g, "")
+          .replace(/([^\s\-_\/])[\-_\/]+(?=[^\s\-_\/])/g, "$1");
+      }
+
+      const SEARCH_CONNECTORS = /[\-_\/]/;
+
+      // Compact matching only widens a keyword that does not start or end with a
+      // connector and still has at least two characters once compacted.
+      function compactSearchToken(token) {
+        if (SEARCH_CONNECTORS.test(token.charAt(0)) || SEARCH_CONNECTORS.test(token.charAt(token.length - 1))) return "";
+        const compact = compactSearchText(token);
+        return Array.from(compact).length >= 2 ? compact : "";
       }
 
       const SEARCH_TOKEN_SEPARATORS = /[\s、，,。；;！!？?（）()「」“”"']+/;
@@ -1673,7 +1688,8 @@
             p.vendor,
             p.category,
             p.category ? findLabel(CATEGORIES, p.category) : "",
-            (p.tags || []).join(" "),
+            // Each tag is its own field so neighbouring tags cannot be joined.
+            ...(Array.isArray(p.tags) ? p.tags : []),
             p.primaryScene,
             p.learningCurve,
             p.pricingModel,
@@ -1687,7 +1703,7 @@
           const compactHaystack = fields.map(compactSearchText).join("\n");
           return tokens.every(function (token) {
             if (haystack.indexOf(token) !== -1) return true;
-            const compactToken = compactSearchText(token);
+            const compactToken = compactSearchToken(token);
             return compactToken !== "" && compactHaystack.indexOf(compactToken) !== -1;
           });
         });
