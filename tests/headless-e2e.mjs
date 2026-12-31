@@ -151,6 +151,15 @@ async function runViewportSuite(browser, baseUrl, label, viewport) {
   await page.locator("#btn-reset-filters").click();
   assert.equal(await page.locator(".product-card").count(), 20, `[${label}] Reset should restore all 20 cards`);
 
+  // Full-width, compact and punctuation-separated spellings should still find products
+  await page.locator("#atlas-search").fill("vscode");
+  assert.equal(await page.locator(".product-card").count(), 3, `[${label}] 'vscode' should match the 3 VS Code based tools`);
+  await page.locator("#atlas-search").fill("Ｃｕｒｓｏｒ");
+  assert.ok(await page.locator('.product-card[data-product-id="cursor"]').count() === 1, `[${label}] Full-width Ｃｕｒｓｏｒ should match Cursor`);
+  await page.locator("#atlas-search").fill("本地、代码");
+  assert.ok((await page.locator(".product-card").count()) >= 2, `[${label}] '本地、代码' should match like '本地 代码'`);
+  await page.locator("#btn-reset-filters").click();
+
   // 4. Side-by-side comparison (2-3 products, cap at 3)
   await page.locator('.product-card[data-product-id="claude"] [data-toggle-compare]').click();
   // Adding a 2nd item via keyboard from #atlas-grid must keep focus in #atlas-grid (not jump to compare table)

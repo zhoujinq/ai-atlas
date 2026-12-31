@@ -419,6 +419,38 @@ test("22. Every example keyword advertised beside the search box matches at leas
   }
 });
 
+test("23. Search matches full-width, compact and punctuation-separated spellings of visible text", () => {
+  const ids = (query, category = "all") => Array.from(Core.filterProducts(Core.PRODUCTS, { category, query }), (p) => p.id).sort();
+
+  // Full-width Latin letters from a Chinese IME should find the same products as half-width input.
+  assert.deepEqual(ids("Ｃｕｒｓｏｒ"), ids("cursor"));
+  assert.ok(ids("Ｃｕｒｓｏｒ").includes("cursor"), "Full-width Ｃｕｒｓｏｒ should match Cursor");
+  assert.deepEqual(ids("ＶＳ　Ｃｏｄｅ"), ids("VS Code"));
+
+  // "VS Code" is shown on cards, but users often type it without the space.
+  for (const q of ["vscode", "VSCode", "vs-code"]) {
+    assert.deepEqual(ids(q), ["cursor", "github-copilot", "windsurf"], q + " should match the three VS Code based tools");
+  }
+  assert.deepEqual(ids("claude-code"), ["claude-code"]);
+  assert.deepEqual(ids("github-copilot"), ["github-copilot"]);
+
+  // Chinese enumeration commas and commas separate keywords just like spaces.
+  const spaced = ids("本地 代码");
+  assert.ok(spaced.length >= 2);
+  for (const q of ["本地、代码", "本地，代码", "本地,代码"]) {
+    assert.deepEqual(ids(q), spaced, q + " should match the same products as 本地 代码");
+  }
+
+  // Copied text may contain zero-width characters; quotes around a keyword should not hide it.
+  assert.deepEqual(ids("cursor\u200b"), ids("cursor"));
+  assert.deepEqual(ids("「本地」"), ids("本地"));
+
+  // Category filter still applies, and a query made only of separators keeps literal matching.
+  assert.deepEqual(ids("vscode", "office"), []);
+  assert.equal(ids("、").length, 19, "A lone enumeration comma should keep matching the products whose text contains it");
+  assert.equal(ids("nonexistent-xyz-999").length, 0);
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

@@ -1636,12 +1636,31 @@
         };
       }
 
+      // Search text is compared after NFKC so full-width Latin letters and
+      // punctuation typed with a Chinese IME match the half-width card text.
+      // Zero-width characters that often arrive with copied text are dropped.
+      function normalizeSearchText(value) {
+        return String(value == null ? "" : value)
+          .normalize("NFKC")
+          .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
+          .toLowerCase();
+      }
+
+      // "VS Code" / "Claude Code" are often typed as "vscode" / "claude-code".
+      function compactSearchText(value) {
+        return value.replace(/[\s\-_/]+/g, "");
+      }
+
+      const SEARCH_TOKEN_SEPARATORS = /[\s、，,。；;！!？?（）()「」“”"']+/;
+
       function filterProducts(products, options) {
         const list = Array.isArray(products) ? products : PRODUCTS;
         const category = (options && options.category) || "all";
         const rawQuery = options && options.query != null ? options.query : "";
-        const query = (typeof rawQuery === "string" ? rawQuery : String(rawQuery)).trim().toLowerCase();
-        const tokens = query ? query.split(/\s+/) : [];
+        const query = normalizeSearchText(typeof rawQuery === "string" ? rawQuery : String(rawQuery)).trim();
+        let tokens = query ? query.split(SEARCH_TOKEN_SEPARATORS).filter(function (token) { return token !== ""; }) : [];
+        // A query made only of separators (for example "、") keeps its literal match.
+        if (tokens.length === 0 && query) tokens = [query];
         const knownCategory = hasId(CATEGORIES, category);
 
         return list.filter(function (p) {
@@ -1649,7 +1668,7 @@
             return false;
           }
           if (tokens.length === 0) return true;
-          const haystack = [
+          const fields = [
             p.name,
             p.vendor,
             p.category,
@@ -1661,8 +1680,16 @@
             p.workflowIntegration,
             p.privacyControl,
             p.whenNotToUse
-          ].join(" ").toLowerCase();
-          return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
+          ].map(normalizeSearchText);
+          const haystack = fields.join(" ");
+          // Compact each field separately so removing spaces cannot join the end
+          // of one field with the start of the next ("OpenAI" + "cli_agent").
+          const compactHaystack = fields.map(compactSearchText).join("\n");
+          return tokens.every(function (token) {
+            if (haystack.indexOf(token) !== -1) return true;
+            const compactToken = compactSearchText(token);
+            return compactToken !== "" && compactHaystack.indexOf(compactToken) !== -1;
+          });
         });
       }
 
