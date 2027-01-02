@@ -537,6 +537,48 @@ test("25. Documentation versions match package.json and the current release has 
   assert.match(current[0], /^[-*] \S/m, "CHANGELOG entry for " + version + " must list at least one change");
 });
 
+
+test("26. mergeStoredState keeps another page's comparison when this page changes scenario", () => {
+  assert.equal(typeof Core.mergeStoredState, "function");
+  const baseline = { scenario: "coding", budget: "paid_main", privacy: "public_ok", category: "all", query: "", compareIds: [] };
+  const local = { ...baseline, scenario: "research" };
+  const disk = JSON.stringify({ ...baseline, compareIds: ["claude"] });
+  const merged = Core.mergeStoredState(baseline, local, disk, Core.PRODUCTS);
+  assert.equal(merged.scenario, "research");
+  assert.equal(JSON.stringify(merged.compareIds), JSON.stringify(["claude"]));
+});
+
+test("27. mergeStoredState combines comparison additions and keeps removals", () => {
+  const baseline = { scenario: "coding", budget: "paid_main", privacy: "public_ok", category: "all", query: "", compareIds: ["claude"] };
+  const localAdd = { ...baseline, compareIds: ["claude", "cursor"] };
+  const diskAdd = JSON.stringify({ ...baseline, compareIds: ["claude", "windsurf"] });
+  const added = Core.mergeStoredState(baseline, localAdd, diskAdd, Core.PRODUCTS);
+  assert.equal(JSON.stringify(added.compareIds), JSON.stringify(["claude", "windsurf", "cursor"]));
+
+  const localRemove = { ...baseline, compareIds: [] };
+  const diskOther = JSON.stringify({ ...baseline, scenario: "research", compareIds: ["claude", "gemini"] });
+  const removed = Core.mergeStoredState(baseline, localRemove, diskOther, Core.PRODUCTS);
+  assert.equal(removed.scenario, "research");
+  assert.equal(JSON.stringify(removed.compareIds), JSON.stringify(["gemini"]));
+});
+
+test("28. mergeStoredState caps comparison at 3 and treats missing storage as defaults", () => {
+  const baseline = { scenario: "coding", budget: "paid_main", privacy: "public_ok", category: "all", query: "", compareIds: [] };
+  const local = { ...baseline, compareIds: ["cursor"] };
+  const disk = JSON.stringify({ ...baseline, compareIds: ["claude", "windsurf", "gemini"] });
+  const merged = Core.mergeStoredState(baseline, local, disk, Core.PRODUCTS);
+  assert.equal(JSON.stringify(merged.compareIds), JSON.stringify(["claude", "windsurf", "gemini"]));
+
+  const cleared = Core.mergeStoredState(
+    { ...baseline, scenario: "writing", compareIds: ["claude"] },
+    { ...baseline, scenario: "research", compareIds: ["claude"] },
+    null,
+    Core.PRODUCTS
+  );
+  assert.equal(cleared.scenario, "research");
+  assert.equal(JSON.stringify(cleared.compareIds), JSON.stringify([]));
+});
+
 let passed = 0;
 for (const t of tests) {
   try {

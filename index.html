@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《AI 图鉴》v1.0.2 — AI 工具场景决策与硬核避坑矩阵</title>
+  <title>《AI 图鉴》v1.0.3 — AI 工具场景决策与硬核避坑矩阵</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5d45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' font-weight='700' fill='%23f5f3ef'%3EAI%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -750,7 +750,7 @@
     <div class="container">
       <div class="hero-top">
         <h1>《AI 图鉴》</h1>
-        <span class="version-pill">v1.0.2 · 2026-12 格局</span>
+        <span class="version-pill">v1.0.3 · 2026-12 格局</span>
       </div>
       <p class="hero-sub">
         20 个主流公开 AI 产品 × 6 维场景决策与硬核避坑矩阵。不吹参数、不贩卖焦虑，重点回答两件事：<strong>具体干这件事该选谁</strong>，以及<strong>什么时候千万别用它</strong>。
@@ -858,7 +858,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>《AI 图鉴》v1.0.2</strong> · 独立建仓、零外部依赖。全部收录均为公开产品信息。
+        <strong>《AI 图鉴》v1.0.3</strong> · 独立建仓、零外部依赖。全部收录均为公开产品信息。
       </div>
       <div>
         看底层模型能力/价格榜 → <a href="https://github.com/zhoujinq/model-cutline" target="_blank" rel="noopener noreferrer">大模型斩杀线</a>（<a href="https://zhoujinq.github.io/model-cutline/" target="_blank" rel="noopener noreferrer">在线榜</a>） ·
@@ -1784,12 +1784,45 @@
 
         lines.push("");
         lines.push("---");
-        lines.push("*由《AI 图鉴》v1.0.2（https://zhoujinq.github.io/ai-atlas/）离线生成。*");
+        lines.push("*由《AI 图鉴》v1.0.3（https://zhoujinq.github.io/ai-atlas/）离线生成。*");
         return lines.join("\n");
       }
 
+
+      function mergeCompareIds(baselineIds, localIds, diskIds) {
+        const base = Array.isArray(baselineIds) ? baselineIds : [];
+        const loc = Array.isArray(localIds) ? localIds : [];
+        const disk = Array.isArray(diskIds) ? diskIds : [];
+        const removed = base.filter(function (id) { return loc.indexOf(id) === -1; });
+        const added = loc.filter(function (id) { return base.indexOf(id) === -1; });
+        const out = disk.filter(function (id) { return removed.indexOf(id) === -1; });
+        for (let i = 0; i < added.length; i++) {
+          const id = added[i];
+          if (out.indexOf(id) === -1 && out.length < 3) out.push(id);
+        }
+        return out;
+      }
+
+      // Merge this page's edits with what another page has already stored.
+      // A field this page changed since its last confirmed save wins; otherwise
+      // the stored value wins. Comparison ids merge by additions and removals,
+      // so changing the scenario on one page does not drop a product another page added.
+      function mergeStoredState(baseline, local, diskRaw, products) {
+        const base = sanitizeStoredState(baseline, products);
+        const loc = sanitizeStoredState(local, products);
+        const disk = sanitizeStoredState(diskRaw, products);
+        return {
+          scenario: loc.scenario !== base.scenario ? loc.scenario : disk.scenario,
+          budget: loc.budget !== base.budget ? loc.budget : disk.budget,
+          privacy: loc.privacy !== base.privacy ? loc.privacy : disk.privacy,
+          category: loc.category !== base.category ? loc.category : disk.category,
+          query: loc.query !== base.query ? loc.query : disk.query,
+          compareIds: mergeCompareIds(base.compareIds, loc.compareIds, disk.compareIds)
+        };
+      }
+
       const api = {
-        VERSION: "1.0.2",
+        VERSION: "1.0.3",
         CATEGORIES: CATEGORIES,
         SCENARIOS: SCENARIOS,
         BUDGETS: BUDGETS,
@@ -1806,6 +1839,7 @@
         normalizePrefs: normalizePrefs,
         sanitizeStoredState: sanitizeStoredState,
         serializeState: serializeState,
+        mergeStoredState: mergeStoredState,
         sanitizeCompareIds: sanitizeCompareIds,
         DEFAULT_STATE: DEFAULT_STATE,
         STORAGE_KEY: STORAGE_KEY,
@@ -1851,12 +1885,92 @@
         mdOpen: false
       };
 
-      function persistState() {
+      // Last state this page confirmed as stored. Used to tell this page's edits
+      // apart from edits another page wrote in the meantime.
+      let persistedBaseline = {
+        scenario: restored.scenario,
+        budget: restored.budget,
+        privacy: restored.privacy,
+        category: restored.category,
+        query: restored.query,
+        compareIds: restored.compareIds.slice()
+      };
+
+      function snapshotState() {
+        return {
+          scenario: state.scenario,
+          budget: state.budget,
+          privacy: state.privacy,
+          category: state.category,
+          query: state.query,
+          compareIds: state.compareIds.slice()
+        };
+      }
+
+      function applyStoredFields(next) {
+        state.scenario = next.scenario;
+        state.budget = next.budget;
+        state.privacy = next.privacy;
+        state.category = next.category;
+        state.query = next.query;
+        state.compareIds = next.compareIds.slice();
+      }
+
+      function readRawStoredState() {
         try {
-          window.localStorage.setItem(Core.STORAGE_KEY, Core.serializeState(state));
+          return { ok: true, raw: window.localStorage.getItem(Core.STORAGE_KEY) };
+        } catch (err) {
+          return { ok: false, raw: null };
+        }
+      }
+
+      function statesEqual(a, b) {
+        return a.scenario === b.scenario && a.budget === b.budget && a.privacy === b.privacy &&
+          a.category === b.category && a.query === b.query &&
+          a.compareIds.length === b.compareIds.length &&
+          a.compareIds.every(function (id, i) { return id === b.compareIds[i]; });
+      }
+
+      let persistAdoptedExternal = false;
+
+      function persistState() {
+        const before = snapshotState();
+        const disk = readRawStoredState();
+        let next = before;
+        if (disk.ok) {
+          next = Core.mergeStoredState(persistedBaseline, state, disk.raw, Core.PRODUCTS);
+          applyStoredFields(next);
+        }
+        persistAdoptedExternal = !statesEqual(before, snapshotState());
+        try {
+          window.localStorage.setItem(Core.STORAGE_KEY, Core.serializeState(next));
+          persistedBaseline = Core.sanitizeStoredState(next, Core.PRODUCTS);
         } catch (err) {
           // Storage full or blocked: the page keeps working with in-memory state.
         }
+      }
+
+      function syncFromOtherPage(raw) {
+        const merged = Core.mergeStoredState(persistedBaseline, state, raw, Core.PRODUCTS);
+        const disk = Core.sanitizeStoredState(raw, Core.PRODUCTS);
+        applyStoredFields(merged);
+        persistedBaseline = disk;
+        const mergedJson = Core.serializeState(merged);
+        const diskJson = Core.serializeState(disk);
+        if (mergedJson !== diskJson) {
+          try {
+            window.localStorage.setItem(Core.STORAGE_KEY, mergedJson);
+            persistedBaseline = Core.sanitizeStoredState(merged, Core.PRODUCTS);
+          } catch (err) {
+            // Keep the merged view even if this page cannot write it back.
+          }
+        }
+        if (el.searchInput && el.searchInput.value !== state.query) {
+          el.searchInput.value = state.query;
+        }
+        rerenderWithFocus(function () {
+          renderAll();
+        });
       }
 
       // Re-rendering replaces buttons, which would drop keyboard focus to <body>.
@@ -2180,9 +2294,12 @@
         }
         persistState();
         rerenderWithFocus(function () {
-          renderDecision();
-          renderCompare();
-          renderAtlas();
+          if (persistAdoptedExternal) renderAll();
+          else {
+            renderDecision();
+            renderCompare();
+            renderAtlas();
+          }
         });
       }
 
@@ -2205,8 +2322,11 @@
         state.scenario = next;
         persistState();
         rerenderWithFocus(function () {
-          renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
-          renderDecision();
+          if (persistAdoptedExternal) renderAll();
+          else {
+            renderPills(el.ctrlScenario, Core.SCENARIOS, state.scenario, "scenario");
+            renderDecision();
+          }
         });
       });
 
@@ -2218,8 +2338,11 @@
         state.budget = next;
         persistState();
         rerenderWithFocus(function () {
-          renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
-          renderDecision();
+          if (persistAdoptedExternal) renderAll();
+          else {
+            renderPills(el.ctrlBudget, Core.BUDGETS, state.budget, "budget");
+            renderDecision();
+          }
         });
       });
 
@@ -2231,8 +2354,11 @@
         state.privacy = next;
         persistState();
         rerenderWithFocus(function () {
-          renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
-          renderDecision();
+          if (persistAdoptedExternal) renderAll();
+          else {
+            renderPills(el.ctrlPrivacy, Core.PRIVACY_LEVELS, state.privacy, "privacy");
+            renderDecision();
+          }
         });
       });
 
@@ -2244,15 +2370,23 @@
         state.category = next;
         persistState();
         rerenderWithFocus(function () {
-          renderCategoryPills();
-          renderAtlas();
+          if (persistAdoptedExternal) renderAll();
+          else {
+            renderCategoryPills();
+            renderAtlas();
+          }
         });
       });
 
       el.searchInput.addEventListener("input", function (e) {
         state.query = String(e.target.value || "").slice(0, Core.MAX_QUERY_LENGTH);
         persistState();
-        renderAtlas();
+        if (persistAdoptedExternal) {
+          if (el.searchInput.value !== state.query) el.searchInput.value = state.query;
+          renderAll();
+        } else {
+          renderAtlas();
+        }
       });
 
       el.btnResetFilters.addEventListener("click", function () {
@@ -2260,8 +2394,13 @@
         state.query = "";
         el.searchInput.value = "";
         persistState();
-        renderCategoryPills();
-        renderAtlas();
+        if (persistAdoptedExternal) {
+          if (el.searchInput.value !== state.query) el.searchInput.value = state.query;
+          renderAll();
+        } else {
+          renderCategoryPills();
+          renderAtlas();
+        }
       });
 
       document.addEventListener("click", function (e) {
@@ -2274,9 +2413,12 @@
         state.compareIds = [];
         setStatus("");
         persistState();
-        renderDecision();
-        renderCompare();
-        renderAtlas();
+        if (persistAdoptedExternal) renderAll();
+        else {
+          renderDecision();
+          renderCompare();
+          renderAtlas();
+        }
         el.compareTitle.focus({ preventScroll: true });
       });
 
@@ -2318,6 +2460,12 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
         setStatus("已触发下载 ai-atlas-decision-" + state.scenario + ".md。");
+      });
+
+      window.addEventListener("storage", function (event) {
+        if (event.key !== Core.STORAGE_KEY && event.key !== null) return;
+        if (event.storageArea && event.storageArea !== window.localStorage) return;
+        syncFromOtherPage(event.key === null ? null : event.newValue);
       });
 
       el.searchInput.value = state.query;

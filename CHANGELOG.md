@@ -5,6 +5,11 @@ All notable changes to **ai-atlas** (《AI 图鉴》) will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2027-01-02
+
+### Fixed
+- **多页面同时使用**：两个页面同时打开时，保存会先合并另一个页面已经写入的选择。一个页面改场景、预算、数据敏感度、分类或搜索词，不再覆盖另一个页面后来加入或移除的对比产品；对比产品的增删也会和另一个页面后来改过的其他选择合并。另一个页面写入后，当前页面会同步显示合并后的选择。
+
 ## [1.0.2] - 2026-12-31
 
 ### Fixed
